@@ -11,21 +11,23 @@ mod entities;
 mod pick;
 pub mod player;
 mod render;
+mod settings;
 mod udp;
 
 use connection::Connection;
 use mod_api::{
-    BlockHighlightEvent, ClientBlockChangedEvent, ClientBreakProgressEvent, ClientChunkLoadEvent,
-    ClientHost, ClientLevelLoadEvent, ClientPacketEvent, ClientPickEvent,
-    ClientPlayerLoggingInEvent, ClientPlayerLoggingOutEvent, ClientReloadHost,
-    ClientResourcesReloadedEvent, ClientTickPostEvent, ClientTickPreEvent, EntityMoveEvent, Flow,
-    Hooks, HostSide, LivingTravelMovedEvent, LoopContext, LoopSide, MoveCause, MovementInput,
-    MovementInputUpdateEvent, PlayerStaysOnGroundSurfaceEvent, PlayerTickPostEvent,
-    PlayerTickPreEvent, RegisterRenderPipelinesEvent, RegistrationContext,
-    SubmitCustomGeometryEvent,
+    BlockHighlightEvent, CameraDistanceEvent, CameraPositionEvent, ClientBlockChangedEvent,
+    ClientBreakProgressEvent, ClientChunkLoadEvent, ClientHost, ClientLevelLoadEvent,
+    ClientPacketEvent, ClientPickEvent, ClientPlayerLoggingInEvent, ClientPlayerLoggingOutEvent,
+    ClientReloadHost, ClientResourcesReloadedEvent, ClientTickPostEvent, ClientTickPreEvent,
+    EntityMoveEvent, Flow, Hooks, HostSide, LivingTravelMovedEvent, LoopContext, LoopSide,
+    MoveCause, MovementInput, MovementInputUpdateEvent, PlayerStaysOnGroundSurfaceEvent,
+    PlayerTickPostEvent, PlayerTickPreEvent, RegisterRenderPipelinesEvent, Registrar,
+    RegistrationContext, RenderFramePreEvent, SubmitCustomGeometryEvent,
 };
 use sable_core::freeze::Step;
 use sable_core::session::Session;
+use sable_core::vec3::add;
 use sable_core::walker::{Headroom, Walker};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
@@ -75,6 +77,10 @@ impl Default for Mod {
 
 #[mod_api::sunrise_mod]
 impl Hooks for Mod {
+    fn register(&self, registrar: &mut dyn Registrar, _: &RegistrationContext) {
+        settings::register(registrar);
+    }
+
     fn register_render_pipelines(
         &self,
         _: &RegistrationContext,
@@ -123,11 +129,11 @@ impl Hooks for Mod {
         }
     }
 
-    fn client_packet(&self, _: &mut dyn ClientHost, event: &mut ClientPacketEvent<'_>) {
+    fn client_packet(&self, host: &mut dyn ClientHost, event: &mut ClientPacketEvent<'_>) {
         if let Some(payload) = &event.packet.custom_payload
             && let Some(connection) = self.session().state()
         {
-            connection.receive(payload.channel, payload.data);
+            connection.receive(host, payload.channel, payload.data);
         }
     }
 
@@ -269,6 +275,42 @@ impl Hooks for Mod {
             && let Some(speed) = player::crouching_speed(host)
         {
             event.input.move_vector = event.input.move_vector.map(|way| way * speed);
+        }
+    }
+
+    fn render_frame_pre(&self, host: &mut dyn ClientHost, event: &mut RenderFramePreEvent) {
+        let partial_tick = f64::from(event.world_partial_tick);
+        let turn = self.session().state().map(|it| it.turn(host, partial_tick));
+        let Some(turn) = turn.filter(|turn| *turn != 0.0) else {
+            return;
+        };
+        let player = host.local_player();
+        if let Some([yaw, pitch]) = player.and_then(|player| player.entity().rotation(host)) {
+            // It fails only outside a world.
+            let _ = host.set_local_rotation(yaw + turn, pitch);
+        }
+    }
+
+    fn camera_position(&self, host: &dyn ClientHost, event: &mut CameraPositionEvent<'_>) {
+        let partial_tick = f64::from(event.partial);
+        let shift = self
+            .session()
+            .state()
+            .and_then(|it| it.camera_shift(host, partial_tick));
+        if let Some(shift) = shift {
+            let place = add(event.position.coordinates(), shift);
+            event.position.set(place.map(Some));
+        }
+    }
+
+    fn camera_distance(&self, host: &dyn ClientHost, event: &mut CameraDistanceEvent<'_>) {
+        if let Some(connection) = self.session().state() {
+            let (entity, most) = (event.entity, f64::from(event.distance));
+            let room =
+                connection.camera_distance(host, entity, event.mirrored, event.partial, most);
+            if let Some(room) = room {
+                event.distance = room as f32;
+            }
         }
     }
 

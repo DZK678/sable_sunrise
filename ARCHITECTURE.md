@@ -71,6 +71,8 @@ All checked at the pinned commits. `SCG` is `crates/sunrise-client-gameplay/src/
 | Model of a block state | `RenderAssets::block_state_model` | `MV/client/phase.rs` |
 | Replace the crosshair target | `Hooks::client_pick` | `MV/hooks/client_pick.rs` |
 | Change the player's move and velocity | `Hooks::entity_move`, `living_travel_moved`, `player_tick_post` (D-23) | `MV/hooks/entity_move.rs`, `living_travel_moved.rs` |
+| Turn the player, move the camera (D-26) | `Hooks::render_frame_pre`, `ClientHost::set_local_rotation`, `Hooks::camera_position`, `camera_distance` | `MV/hooks/` |
+| Settings | `Registrar::register_setting` | `docs/modding/src/how-to/mod-settings.md` |
 | Hide or rewrite an outgoing packet | `Hooks::client_packet_send` with `Flow::Cancel`, then `send_packet` | `MV/hooks/client_packet.rs` |
 
 Where the API stops, a mixin can help, but only on a function that the Sunrise build made replaceable. Most methods of

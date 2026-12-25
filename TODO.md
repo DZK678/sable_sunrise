@@ -124,7 +124,7 @@ Codec tasks follow `tests/golden/clientbound.rs`: a vector worked out from the J
   *Accept:* golden datagrams for all six types, and a tested connection state machine with time passed in. *Check:* Core, Sunrise.
   *In game:* I-11.
 - [BLOCKED] **M5-02 Seats and riding** (B-06). *Check:* Core, Sunrise.
-- [ ] **M5-03 Camera.** Needs M4-07. Follow a turning sub-level as `mixin/camera/` does, with a setting to turn it off. *Accept:* the angle rule is tested.
+- [x] **M5-03 Camera.** Needs M4-07. Follow a turning sub-level as `mixin/camera/` does, with a setting to turn it off. *Accept:* the angle rule is tested.
   *Check:* Core, Sunrise.
 - [BLOCKED] **M5-04 Block entities on sub-levels** (B-06). Chests, signs, banners. *Check:* Sunrise.
 - [ ] **M5-05 Fluids, particles and sounds.** Needs M3-05. One PR each. *Check:* Sunrise.

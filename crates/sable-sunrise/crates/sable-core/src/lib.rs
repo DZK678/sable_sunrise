@@ -5,6 +5,7 @@
 #![forbid(unsafe_code)]
 
 pub mod blocks;
+pub mod camera;
 pub mod chunks;
 pub mod collision;
 pub mod cracks;
