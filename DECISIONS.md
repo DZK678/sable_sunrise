@@ -95,3 +95,9 @@ the script. The hash is from that release's `SHA256SUMS`, whose signature was ch
 
 GitHub's `paths` filter covers a whole workflow. The two jobs share one, so a small job compares the commits instead. It also
 runs the build when a script or pin the build uses changes.
+
+### D-15: Both `Cargo.lock` files are committed
+
+The mod's own lock pins what the Sunrise SDK's API crate pulls from crates.io. `cargo sunrise-mod build` wrote it in CI, and it was
+copied from the built package, since nothing can write it locally. After moving the Sunrise pin, delete it, let CI build, and
+commit the one inside the new `.smod`.

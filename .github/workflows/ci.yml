@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install the toolchain in rust-toolchain.toml
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
@@ -41,7 +41,7 @@ jobs:
     outputs:
       sunrise: ${{ steps.diff.outputs.sunrise }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - id: diff
@@ -69,7 +69,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install Linux system libraries
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libudev-dev libasound2-dev
       - name: Install the toolchain in rust-toolchain.toml
@@ -82,7 +82,7 @@ jobs:
             ~/.cache/sunrise-mod
             crates/sable-sunrise/.sunrise
       - run: bash scripts/check-sunrise.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: sable_sunrise-smod
           path: crates/sable-sunrise/target/sunrise-mod/*.smod
