@@ -40,3 +40,14 @@ bindings = [
     { name = "on_ground", ty = "bool", value = "on_ground" },
     { name = "collision", ty = "bool", value = "collision" },
 ]
+
+# Keeps the player down where a sub-level leaves them no room to stand.
+[[native.mixin]]
+id = "stay_low_under_sub_levels"
+target = "sunrise_sim::pose::desired_pose"
+kind = "RETURN"
+helper = "src/mixins/stay_low_under_sub_levels.rs"
+bindings = [
+    { name = "pose", ty = "Pose", value = "$value" },
+    { name = "player", ty = "i32", value = "player" },
+]
