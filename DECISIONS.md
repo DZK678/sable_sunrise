@@ -264,8 +264,7 @@ so a mixin on `ParticleEngine::push` moves those. Differences from Java:
 
 - Particles do not travel with the sub-level or collide with it.
 - Notes have another colour on a turned sub-level, because the game passes the colour as a velocity.
-- Blocks have no ambient particles, such as the flame of a torch. The game makes these only around the player, and a mod cannot ask for
-  them elsewhere.
+- Some blocks have no ambient particles (D-32).
 
 The poses are copied once a tick into `places.rs`. A mixin and the particle engine have no access to the connection, and its lock could be
 held when they run.
@@ -319,3 +318,12 @@ into its block with the pose of the last tick. Differences from Java:
 - Holding the key while the crosshair wanders to another block is not another punch.
 - The cooldown is left to the server, which counts it for each player anyway.
 - Rowing with a paddle is left out. Sable has a tag for paddles, but only other mods put items into it (M5-08).
+
+### D-32: This mod makes the flames and the smoke of torches, furnaces and campfires itself
+
+The game gives blocks their ambient particles only around the player, and a mod cannot ask for them elsewhere. Java calls the game's own
+method at blocks near the player in each plot, so it covers every block. Here `sable-core/src/ambience.rs` has its own small list, and
+`add_particle` adds the result to the world. The places and the odds are those of the game, so that a ship looks like the ground beside it.
+
+- Left out: candles, end rods, leaves, portals, dripping fluids and everything else that is not on the list, and the crackling of fires.
+- The game picks random blocks. This picks each block on the list with the same odds, because it knows where they are.

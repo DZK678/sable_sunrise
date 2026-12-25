@@ -4,6 +4,7 @@
 //! be tested without them in `sable-core` or `sable-protocol`: `cargo test` cannot run here, since
 //! only `cargo sunrise-mod` can resolve the bridge.
 
+mod ambience;
 pub mod bridge;
 pub mod chunks;
 mod connection;
@@ -104,6 +105,7 @@ impl Default for Mod {
 impl Hooks for Mod {
     fn register(&self, registrar: &mut dyn Registrar, _: &RegistrationContext) {
         settings::register(registrar);
+        ambience::register(registrar);
     }
 
     fn register_render_pipelines(
@@ -232,14 +234,18 @@ impl Hooks for Mod {
     }
 
     fn client_tick_post(&self, host: &mut dyn ClientHost, _: &mut ClientTickPostEvent) {
-        let (open_gizmo, moved) = {
+        let (open_gizmo, moved, puffs) = {
             let mut session = self.session();
             let Some(connection) = session.state() else {
                 return;
             };
             connection.tick(host);
-            (connection.gizmo.take_asked_for(), connection.drag_gizmo())
+            let puffs = connection.puffs(host);
+            let open_gizmo = connection.gizmo.take_asked_for();
+            (open_gizmo, connection.drag_gizmo(), puffs)
         };
+        // The game calls this mod back for each particle too.
+        ambience::add(host, &puffs);
         // The game can call this mod back when it opens a screen, so the lock is free here.
         if open_gizmo && !host.mod_screen_open(gizmo::SCREEN) {
             eprintln!("[sable_sunrise] the game does not open the gizmo screen now");

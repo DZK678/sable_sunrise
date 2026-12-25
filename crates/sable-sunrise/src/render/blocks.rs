@@ -1,15 +1,18 @@
 //! Draws the blocks of sub-levels as copies of their models (DECISIONS.md, D-19).
 
+use crate::ambience::emitter;
 use mod_api::{
     BlockState, ClientHost, ColorResolver, HostBlockStates, Identifier, LevelRef, LightCoords,
     LightLayer, ModelInstance, ModelRef, Overlay, StandaloneModelsEvent, WorldDrawContext,
 };
+use sable_core::ambience::{self, Emitter, Puff, Random};
 use sable_core::blocks::{Block, DrawnBlocks, PlotView};
 use sable_core::chunks::Chunk;
 use sable_core::fluids::{Fluid, Liquid, Plane};
 use sable_core::light::{Light, sky_over};
 use sable_core::plot::PlotCoord;
 use sable_core::sublevel::{SubLevels, Uuid};
+use sable_core::vec3::Vec3;
 use std::collections::HashMap;
 
 /// Most sections to read in one tick, so that a large ship does not stop the game when it appears.
@@ -41,6 +44,7 @@ pub struct BlockRenderer {
     looks: HashMap<BlockState, Look>,
     fluid_models: HashMap<(Liquid, Plane), ModelRef>,
     ticks: usize,
+    random: Random,
 }
 
 #[derive(Default)]
@@ -52,11 +56,13 @@ struct Rendered {
     water: u32,
 }
 
-/// A block state and the colour of its tinted faces, `0xAARRGGBB`.
+/// A block state and what goes with it where it is.
 #[derive(Clone, Copy)]
 struct Tinted {
     state: BlockState,
+    /// The colour of its tinted faces, `0xAARRGGBB`.
     tint: u32,
+    emitter: Option<Emitter>,
 }
 
 /// What a block state looks like.
@@ -66,6 +72,8 @@ struct Look {
     model: Option<ModelRef>,
     opaque: bool,
     fluid: Option<Fluid>,
+    /// What it gives off.
+    emitter: Option<Emitter>,
 }
 
 impl BlockRenderer {
@@ -123,6 +131,21 @@ impl BlockRenderer {
         }
     }
 
+    /// What the blocks near the camera give off in this tick.
+    pub fn puffs(&mut self, levels: &SubLevels, camera: Vec3) -> Vec<Puff> {
+        let mut puffs = Vec::new();
+        for ((plot, _), rendered) in &self.sub_levels {
+            let Some(sub_level) = levels.get(*plot) else {
+                continue;
+            };
+            let burning = rendered.blocks.iter();
+            let burning = burning.filter_map(|it| Some((it.position, it.state.emitter?)));
+            let pose = sub_level.pose();
+            puffs.extend(ambience::puffs(burning, pose, camera, &mut self.random));
+        }
+        puffs
+    }
+
     /// Draws every sub-level where it is a fraction of the way from the last tick to this one.
     pub fn draw(&self, levels: &SubLevels, partial_tick: f64, draw: &mut dyn WorldDrawContext) {
         // One call for each model takes far fewer draw calls than one for each block.
@@ -142,7 +165,7 @@ impl BlockRenderer {
             for block in rendered.blocks.iter() {
                 let origin = pose.point_to_world(block.position.map(f64::from));
                 let light = lit(block.light);
-                let Tinted { state, tint } = block.state;
+                let Tinted { state, tint, .. } = block.state;
                 let copy = ModelInstance::new(origin, transform, tint, light, Overlay::NONE);
                 copies.entry(state).or_default().push(copy);
             }
@@ -217,7 +240,12 @@ impl PlotView for LevelView<'_> {
         // A model copy has one tint, so all tinted faces get the first.
         let tint = self.host.block_tint_color(state, 0, position);
         let tint = tint.map_or(NO_TINT, |rgb| 0xFF00_0000 | rgb);
-        let state = Tinted { state, tint };
+        let emitter = look.emitter;
+        let state = Tinted {
+            state,
+            tint,
+            emitter,
+        };
         let opaque = look.opaque;
         Some(Block { state, opaque })
     }
@@ -241,6 +269,7 @@ fn look_of(state: BlockState, host: &dyn ClientHost) -> Look {
         model,
         opaque: opaque.unwrap_or(false),
         fluid: fluid_in(state, host),
+        emitter: emitter(state, host),
     }
 }
 
