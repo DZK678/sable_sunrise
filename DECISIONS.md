@@ -225,3 +225,5 @@ A tick goes in this order, as in Java:
 - Running into a sub-level does not end sprinting, and does no damage.
 - Scaffolding is as solid as its collision shape says, so one cannot sink through it.
 - Sneaking does not stop at the edge of a sub-level (M4-11).
+- Who has to crouch below a sub-level is slowed down by `movement_input_update`, because the game looks only at blocks of the world for
+  that. They can still sprint there.

@@ -10,7 +10,7 @@
 //! Java: `EntityMixin.java` and `LivingEntityMixin.java` in
 //! `mixin/entity/entity_sublevel_collision/`.
 
-use crate::collision::{Body, Obstacle, Outcome, collide};
+use crate::collision::{Body, Obstacle, Outcome, collide, fits};
 use crate::pose::Pose;
 use crate::raycast::Shapes;
 use crate::rider::plot_at;
@@ -22,12 +22,32 @@ const SAME: f64 = 1e-5;
 /// Movement shorter than this is none.
 const STILL: f64 = 1e-9;
 
+/// How much room a player of normal size needs above their feet, with the most first.
+const HEIGHTS: [(Headroom, f64); 3] = [
+    (Headroom::Stand, 1.8),
+    (Headroom::Crouch, 1.5),
+    (Headroom::Crawl, 0.6),
+];
+
+/// What the sub-levels leave the player room for.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Headroom {
+    /// To stand.
+    #[default]
+    Stand,
+    /// To crouch, but not to stand.
+    Crouch,
+    /// Only to crawl.
+    Crawl,
+}
+
 /// What carries the player, and the push they still have from it.
 #[derive(Debug, Default)]
 pub struct Walker {
     riding: Option<Uuid>,
     /// The velocity that they got from a sub-level, in blocks per tick.
     inherited: Vec3,
+    headroom: Headroom,
     tick: Tick,
 }
 
@@ -38,6 +58,8 @@ enum Tick {
     Over,
     Begun {
         body: Body,
+        /// How large the player is. A normal one has 1.
+        scale: f64,
         near: Vec<(Uuid, Obstacle)>,
     },
     Moved {
@@ -88,11 +110,30 @@ impl Walker {
         (plot_at(pose.point_to_local(feet)) == Some(plot)).then_some(pose)
     }
 
-    /// Looks around before the player moves. `velocity` is about how far they will.
-    pub fn begin(&mut self, body: Body, velocity: Vec3, levels: &SubLevels, shapes: &impl Shapes) {
+    /// What the player had room for after they last moved. It is the same as before where they do
+    /// not even have room to crawl.
+    pub fn headroom(&self) -> Headroom {
+        self.headroom
+    }
+
+    /// Looks around before the player moves. `velocity` is about how far they will, and `scale` is
+    /// how large they are.
+    pub fn begin(
+        &mut self,
+        body: Body,
+        scale: f64,
+        velocity: Vec3,
+        levels: &SubLevels,
+        shapes: &impl Shapes,
+    ) {
         let motion = add(velocity, self.inherited);
+        // They may want to stand up.
+        let standing = Body {
+            height: body.height.max(HEIGHTS[0].1 * scale),
+            ..body
+        };
         let near = levels.iter().map(|(_, sub_level)| {
-            let obstacle = Obstacle::near(sub_level, &body, motion, shapes);
+            let obstacle = Obstacle::near(sub_level, &standing, motion, shapes);
             (sub_level.id, obstacle)
         });
         let counts = |(id, it): &(Uuid, Obstacle)| {
@@ -100,13 +141,13 @@ impl Walker {
             !it.boxes.is_empty() || Some(*id) == self.riding
         };
         let near = near.filter(counts).collect();
-        self.tick = Tick::Begun { body, near };
+        self.tick = Tick::Begun { body, scale, near };
     }
 
     /// Gives the motion to make in place of this one. Only the first one in a tick is the player's
     /// own, and all others stay as they are.
     pub fn moves(&mut self, motion: Vec3) -> Vec3 {
-        let Tick::Begun { body, near } = &mut self.tick else {
+        let Tick::Begun { body, scale, near } = &mut self.tick else {
             return motion;
         };
         let (ids, obstacles): (Vec<Uuid>, Vec<Obstacle>) = std::mem::take(near).into_iter().unzip();
@@ -117,6 +158,20 @@ impl Walker {
             add(motion, self.inherited)
         };
         let outcome = (!ids.is_empty()).then(|| collide(body, motion, riding, &obstacles));
+        self.headroom = outcome.as_ref().map_or(Headroom::Stand, |it| {
+            let feet = add(body.feet, add(it.motion, it.carried));
+            let mut heights = HEIGHTS.into_iter();
+            let room = heights.find(|(_, height)| {
+                let height = height * *scale;
+                let body = Body {
+                    feet,
+                    height,
+                    ..*body
+                };
+                fits(&body, &obstacles)
+            });
+            room.map_or(self.headroom, |(headroom, _)| headroom)
+        });
         let motion = outcome.as_ref().map_or(motion, |it| it.motion);
         let riding = outcome.as_ref().and_then(|it| it.riding);
         self.riding = riding.map(|index| ids[index]);
@@ -226,12 +281,21 @@ mod tests {
         PlotCoord::new(0, 0).unwrap()
     }
 
-    /// A deck of full blocks.
-    struct Deck;
+    /// A deck of full blocks, and a roof this high above it, if there is one.
+    struct Deck {
+        roof: Option<f64>,
+    }
 
     impl Shapes for Deck {
-        fn boxes(&self, _: [i32; 3]) -> Vec<Corners> {
-            vec![[[0.0; 3], [1.0; 3]]]
+        fn boxes(&self, [_, y, _]: [i32; 3]) -> Vec<Corners> {
+            if y == 0 {
+                return vec![[[0.0; 3], [1.0; 3]]];
+            }
+            // The roof is thin, and belongs to the block that its underside is in.
+            let above = self.roof.map(|roof| 1.0 + roof - f64::from(y));
+            let here = above.filter(|above| (0.0..1.0).contains(above));
+            let roof = here.map(|above| [[0.0, above, 0.0], [1.0, above + 0.1, 1.0]]);
+            roof.into_iter().collect()
         }
     }
 
@@ -250,6 +314,7 @@ mod tests {
     struct Game {
         walker: Walker,
         levels: SubLevels,
+        deck: Deck,
         tick: i32,
         body: Body,
         velocity: Vec3,
@@ -262,12 +327,13 @@ mod tests {
         /// them only after they have.
         fn new(place: Vec3) -> Self {
             let mut ship = SubLevel::new(SHIP, course(0), course(1), 1);
-            ship.bounds = Bounds::new([PLOT - 4, 0, PLOT - 4], [PLOT + 3, 0, PLOT + 3]);
+            ship.bounds = Bounds::new([PLOT - 4, 0, PLOT - 4], [PLOT + 3, 3, PLOT + 3]);
             let mut levels = SubLevels::default();
             levels.start(plot(), ship);
             let mut game = Self {
                 walker: Walker::default(),
                 levels,
+                deck: Deck { roof: None },
                 tick: 1,
                 body: Body {
                     feet: [0.0; 3],
@@ -295,10 +361,15 @@ mod tests {
             self.levels.tick(50.0);
         }
 
+        fn begin(&mut self, velocity: Vec3) {
+            let (body, levels) = (self.body, &self.levels);
+            self.walker.begin(body, 1.0, velocity, levels, &self.deck);
+        }
+
         fn tick(&mut self) -> End {
             self.sail();
             let (body, velocity) = (self.body, self.velocity);
-            self.walker.begin(body, velocity, &self.levels, &Deck);
+            self.begin(velocity);
             self.motion = self.walker.moves(velocity);
             let mut moved = self.motion;
             let landed = body.feet[1] + moved[1] < GROUND;
@@ -410,12 +481,31 @@ mod tests {
     }
 
     #[test]
+    fn a_low_roof_keeps_the_player_down() {
+        let mut game = Game::new(on_deck());
+        let mut below = |roof: Option<f64>, height: f64| {
+            game.deck.roof = roof;
+            game.body.height = height;
+            game.tick();
+            game.walker.headroom()
+        };
+        assert_eq!(below(None, 1.8), Headroom::Stand);
+        assert_eq!(below(Some(1.81), 1.8), Headroom::Stand);
+        assert_eq!(below(Some(1.79), 1.5), Headroom::Crouch);
+        assert_eq!(below(Some(1.51), 1.5), Headroom::Crouch);
+        assert_eq!(below(Some(1.49), 0.6), Headroom::Crawl);
+        // Without room for anything they stay as they are.
+        assert_eq!(below(Some(0.3), 0.6), Headroom::Crawl);
+        assert_eq!(below(None, 0.6), Headroom::Stand);
+    }
+
+    #[test]
     fn who_lands_in_the_world_does_not_ride_on() {
         let mut game = Game::new(on_deck());
         game.tick();
         game.sail();
         let velocity = [0.0, -0.08, 0.0];
-        game.walker.begin(game.body, velocity, &game.levels, &Deck);
+        game.begin(velocity);
         let motion = game.walker.moves(velocity);
         assert_eq!(game.walker.riding(), Some(SHIP));
         game.walker.moved(add(motion, [0.0, 0.5, 0.0]), velocity);
@@ -426,7 +516,7 @@ mod tests {
     fn far_from_every_ship_nothing_changes() {
         let mut game = Game::new([f64::from(PLOT) + 50.0, 1.0, f64::from(PLOT)]);
         let motion = [0.1, -0.3, 0.7];
-        game.walker.begin(game.body, motion, &game.levels, &Deck);
+        game.begin(motion);
         assert_eq!(game.walker.moves(motion), motion);
         assert_eq!(game.walker.moved(motion, motion), motion);
         // Another mod moves the player in the same tick.

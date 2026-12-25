@@ -81,6 +81,7 @@ Where the API stops, a mixin can help, but only on a function that the Sunrise b
 |---|---|---|
 | Keep plot chunks outside the view distance (D-18) | `sunrise_client_lib::net::Session::poll` | yes, in use |
 | Report the player's position in plot space | `sunrise_client_lib::player_sync::PositionSender::update` | yes, in use |
+| Keep the player low where they cannot stand | `sunrise_sim::pose::desired_pose` | yes, in use |
 | Accept a crosshair hit in plot space; it is refused past block reach | `accept_client_pick`, `SCG/native_hooks/client_pick_client.rs:132` | no, and not needed (D-21) |
 | Add sub-levels to the player's moving colliders | `client_placed_moving_colliders`, `SCG/modding/native_colliders_client.rs:96` | no, and not needed (D-23) |
 

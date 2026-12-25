@@ -115,7 +115,7 @@ Codec tasks follow `tests/golden/clientbound.rs`: a vector worked out from the J
   *Accept:* the vectors sent are tested for standing on the ground and on another sub-level. *Check:* Core, Sunrise. *In game:* I-10.
 - [BLOCKED] **M4-11 Sneaking** (B-03). Sneaking does not fall off a sub-level's edge. *Accept:* edge test in `sable-core`. *Check:* Core, Sunrise.
   *In game:* I-09.
-- [ ] **M4-12 Fitting under a sub-level.** Needs M4-06. The player stays crouched where it cannot stand (`mixin/player_standup/`). *Accept:* tested with a sub-level just
+- [x] **M4-12 Fitting under a sub-level.** Needs M4-06. The player stays crouched where it cannot stand (`mixin/player_standup/`). *Accept:* tested with a sub-level just
   above and just below standing height. *Check:* Core, Sunrise.
 
 ## M5: UDP, parity and other mods

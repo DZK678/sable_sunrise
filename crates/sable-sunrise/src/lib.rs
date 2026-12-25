@@ -25,7 +25,7 @@ use mod_api::{
 };
 use sable_core::freeze::Step;
 use sable_core::session::Session;
-use sable_core::walker::Walker;
+use sable_core::walker::{Headroom, Walker};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
@@ -133,6 +133,7 @@ impl Hooks for Mod {
     // Java moves sub-levels before entities too. So the player stands on them where they are drawn.
     fn client_tick_pre(&self, host: &mut dyn ClientHost, _: &mut ClientTickPreEvent) {
         player::report_with(None);
+        player::set_headroom(None);
         if let Some(rate) = host.tick_rate()
             && let Some(connection) = self.session().state()
         {
@@ -184,6 +185,7 @@ impl Hooks for Mod {
         if event.cause == MoveCause::SelfMovement {
             self.walk(context, event.entity, |walker| {
                 *event.delta = walker.moves(*event.delta);
+                player::set_headroom(Some((event.entity, walker.headroom())));
             });
         }
         Flow::Continue
@@ -244,9 +246,25 @@ impl Hooks for Mod {
         player::report_with(feet.and_then(|feet| self.session().state()?.reported_with(feet)));
     }
 
-    fn movement_input_update(&self, _: &dyn ClientHost, event: &mut MovementInputUpdateEvent<'_>) {
-        if self.session().state().is_some_and(|it| it.holds_player()) {
+    fn movement_input_update(
+        &self,
+        host: &dyn ClientHost,
+        event: &mut MovementInputUpdateEvent<'_>,
+    ) {
+        let mut session = self.session();
+        let Some(connection) = session.state() else {
+            return;
+        };
+        if connection.holds_player() {
             *event.input = MovementInput::default();
+            return;
+        }
+        // The game itself slows down who sneaks and who crawls.
+        if connection.walker.headroom() == Headroom::Crouch
+            && !event.input.key_presses.sneak
+            && let Some(speed) = player::crouching_speed(host)
+        {
+            event.input.move_vector = event.input.move_vector.map(|way| way * speed);
         }
     }
 

@@ -39,6 +39,8 @@ const MARGIN: f64 = 1.0;
 /// A sub-level near which more blocks than this in a row would count has jumped, not moved.
 const LONGEST: f64 = 64.0;
 
+/// How far something may reach into a body from the side or from below, and still leave it room.
+const LEEWAY: f64 = 0.05;
 const UP: Vec3 = [0.0, 1.0, 0.0];
 
 /// An upright box in the world.
@@ -211,6 +213,23 @@ pub fn collide(
         on_ground,
         met,
     }
+}
+
+/// Whether a body has room here, now that the obstacles are at their pose.
+///
+/// It may touch what is beside and below it, or a wall could keep the player from standing up.
+pub fn fits(body: &Body, obstacles: &[Obstacle]) -> bool {
+    let body = Body {
+        feet: add(body.feet, scale(UP, LEEWAY)),
+        width: body.width - 2.0 * LEEWAY,
+        height: body.height - LEEWAY,
+        ..*body
+    };
+    let obstacles = obstacles.iter().enumerate();
+    let solids: Vec<Solid> = obstacles
+        .map(|(index, it)| Solid::new(index, it, 1.0, 1.0))
+        .collect();
+    Room::new(&body, &solids).deepest(body.feet).is_none()
 }
 
 /// A box that is turned in the world.
@@ -649,6 +668,22 @@ mod tests {
 
     fn distance(a: Vec3, b: Vec3) -> f64 {
         length(sub(a, b))
+    }
+
+    #[test]
+    fn a_body_fits_below_a_roof_that_is_higher_than_it() {
+        // The roof is this high above the floor, whose top is at y = 1.
+        let fits_below = |height: f64, feet: Vec3| {
+            let roof = cuboid([-1.0, 1.0 + height, -1.0], [2.0, 2.0 + height, 2.0]);
+            fits(&at(feet), &floor_and(vec![roof]))
+        };
+        let floor = [0.5, 1.0, 0.5];
+        assert!(fits_below(1.81, floor));
+        assert!(!fits_below(1.79, floor));
+        // Beside the roof there is room.
+        assert!(fits_below(1.79, [2.5, 1.0, 0.5]));
+        // What is only touched at the side does not count.
+        assert!(fits_below(1.79, [2.28, 1.0, 0.5]));
     }
 
     #[test]
