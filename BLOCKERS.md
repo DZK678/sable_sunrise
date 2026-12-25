@@ -1,0 +1,75 @@
+# Blockers
+
+What the bridge and Sunrise cannot do at the pinned commits, and which tasks wait on it. AGENTS.md says how to handle one.
+Bridge paths are in `sunrise-neoforge-bridge` at `636848e`; Sunrise paths are at `814d486`.
+
+| ID | Where | Gap | Blocks | Upstream |
+|---|---|---|---|---|
+| [B-01](#b-01) | Bridge | Drops the sub-level flag on entity moves | M4-09 | not sent |
+| [B-02](#b-02) | Bridge | Attack, interact and swing are dropped | M4-10 | not sent |
+| [B-03](#b-03) | Bridge | Sneaking is dropped | M4-11 | not sent |
+| [B-04](#b-04) | Bridge | Section count is always 24 | plots in other dimensions | not sent |
+| [B-05](#b-05) | Bridge | Modded block states have no name | M5-08 | not sent |
+| [B-06](#b-06) | Bridge | Other players, metadata, passengers and block entities are dropped | M5-02, M5-04 | not sent |
+| [B-07](#b-07) | Bridge | One packet it cannot translate ends the session | robustness | not sent |
+| [B-08](#b-08) | Sunrise | No terrain meshing at a moving pose | nothing yet | none; see M3-07 |
+| [B-09](#b-09) | Sunrise | A mod's crosshair target is refused past reach | nothing; mixin planned | none |
+
+## B-01
+
+**Entity moves lose their sub-level flag.** Sable adds a `bool` to the end of Move Entity Pos, Move Entity Pos Rot and Teleport
+Entity (PROTOCOL.md). `translate_move_entity_pos_767_to_777`, `translate_move_entity_pos_rot_767_to_777` and
+`translate_teleport_entity_767_to_777` in `src/translate/play.rs` read the vanilla fields and ignore the rest.
+
+- **Workaround:** a position inside the plot grid implies the flag for absolute positions, but moves are relative, and Sable
+  uses the flag to tell a missing sub-level from an ordinary entity.
+- **Upstream proposal:** let an addon see a clientbound packet's untranslated bytes, or register a listener for bytes left
+  after the vanilla fields. A general hook is better than one for Sable.
+
+## B-02
+
+**The player cannot hit anything.** `translate_c2s` in `src/translate/play.rs` has no case for `INTERACT`, `ATTACK` or `SWING`, so
+they are dropped. This is also in the bridge's own `TODO.md`. Breaking and placing blocks work: `PLAYER_ACTION` and `USE_ITEM_ON`
+are translated.
+
+## B-03
+
+**The server never sees the player sneak.** `translate_c2s` drops `PLAYER_INPUT`, which carries sneaking in protocol 777. In 767 it
+is a `PLAYER_COMMAND`. Servers use it for the crouched pose and for sneak-placing. Sable also reads it for scaffolding on a
+sub-level (`sublevel/entity_collision/SubLevelEntityCollision.java:525`).
+
+## B-04
+
+**Chunks in dimensions that are not 24 sections high fail to decode.** `section_count` is set to 24 in `src/translate/mod.rs:157` and
+used for every chunk in `play.rs`. The overworld is 24, the nether and end are 16. Plot chunks have the height of the
+dimension they are in. Test in the overworld until this is fixed.
+
+## B-05
+
+**Modded blocks cannot be mapped.** `remap_block_state` in `src/remap.rs` looks in `block_state_ids`, which nothing fills, then asks for
+`unknown:block_state_<id>`. A mapper registered for a namespace is never asked. A fallback mapper sees only the number.
+
+## B-06
+
+**Much entity and block entity data is dropped:** `PLAYER_INFO_UPDATE`, `SET_ENTITY_DATA`, `SET_EQUIPMENT`, `SET_PASSENGERS`,
+`BLOCK_ENTITY_DATA` and others fall to the default case in `src/translate/play.rs`. Other players are invisible, and seats on a
+sub-level do not work.
+
+## B-07
+
+**One bad packet disconnects the player.** An error from a translator ends the read loop in `src/proxy.rs`. It should log and drop
+that packet. Related bugs in the bridge's `TODO.md`: the pitch in Teleport Entity is read unsigned, and Set Simulation
+Distance uses the wrong 767 ID.
+
+## B-08
+
+**Sunrise has no public way to mesh terrain at a turning pose.** Its section meshes are drawn in place. The public route is
+`draw_model_instances`, one copy for each block (DECISIONS.md D-12). It is expected to lack smooth lighting, fluids and block
+entities, and its cost for a large ship is unknown. M3-07 measures it. If it falls short, write `proposals/moving-sections.md`
+for the maintainer and block the affected tasks.
+
+## B-09
+
+**`client_pick` cannot return a plot-space block.** `accept_client_pick` (`crates/sunrise-client-gameplay/src/game/native_hooks/client_pick_client.rs:132`)
+refuses a hit farther from the eye than block reach, and turns it into a miss. A plot-space point is about 20 million blocks
+away. M4-02 plans a `RETURN` mixin there that measures in plot space for targets this mod produced.

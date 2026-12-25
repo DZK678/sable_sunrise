@@ -1,0 +1,17 @@
+[package]
+name = "mod-sable_sunrise"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "Client-only port of Sable for Sunrise."
+publish = false
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+# Fetched into .sunrise/sdk/ by any `cargo sunrise-mod` command. The bridge is not listed here:
+# it is a mod dependency, declared in sunrise-mod.toml.
+sunrise-mod-api = { path = ".sunrise/sdk/api/crates/sunrise-mod-api" }
+sable-core = { path = "crates/sable-core" }
+sable-protocol = { path = "crates/sable-protocol" }

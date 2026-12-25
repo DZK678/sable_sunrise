@@ -1,0 +1,11 @@
+# Standalone on purpose: the mod packer refuses workspace inheritance.
+[package]
+name = "sable-protocol"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "Wire codecs for Sable 2.0.7's custom payloads."
+publish = false
+
+[dependencies]
+sable-core = { path = "../sable-core" }

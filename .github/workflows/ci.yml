@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  core-and-protocol:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the toolchain in rust-toolchain.toml
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - run: bash scripts/check.sh
+      - name: Try both reference scripts on the smallest reference
+        env:
+          SABLE_REFS_DIR: ${{ runner.temp }}/refs
+        run: |
+          bash scripts/fetch-refs.sh sable-companion
+          rm -rf "$SABLE_REFS_DIR"
+          pwsh scripts/fetch-refs.ps1 sable-companion
+          pwsh scripts/fetch-refs.ps1 sable-companion | grep 'already at'
+
+  # A workflow's `paths` filter would apply to both jobs, so this one decides for the next.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      sunrise: ${{ steps.diff.outputs.sunrise }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          # Build when asked to, and when there is no earlier commit to compare with.
+          if [ "$EVENT" = workflow_dispatch ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            echo "sunrise=true" >> "$GITHUB_OUTPUT"
+            exit
+          fi
+          if git diff --quiet "$BASE" HEAD -- \
+            crates/sable-sunrise Cargo.toml rust-toolchain.toml \
+            scripts/check-sunrise.sh scripts/fetch-refs.sh scripts/pins.txt .github/workflows/ci.yml
+          then
+            echo "sunrise=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "sunrise=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  sunrise-integration:
+    needs: changes
+    if: needs.changes.outputs.sunrise == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Linux system libraries
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libudev-dev libasound2-dev
+      - name: Install the toolchain in rust-toolchain.toml
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: crates/sable-sunrise
+          cache-directories: |
+            ~/.cache/sable-sunrise
+            ~/.cache/sunrise-mod
+            crates/sable-sunrise/.sunrise
+      - run: bash scripts/check-sunrise.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sable_sunrise-smod
+          path: crates/sable-sunrise/target/sunrise-mod/*.smod
+          if-no-files-found: error

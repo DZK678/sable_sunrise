@@ -1,0 +1,16 @@
+id = "sable_sunrise"
+name = "Sable for Sunrise"
+version = "0.1.0"
+license = "MIT"
+description = "Client-only port of Sable: join NeoForge 1.21.1 Sable 2.0.7 servers and see, walk on and use moving sub-levels."
+authors = ["DZK678"]
+side = "client"
+
+[dependencies]
+sunrise_neoforge_bridge = "^0.1"
+
+# Keep in step with scripts/pins.txt, and with the bridge's own pin.
+[native]
+game = "26.3"
+sunrise = "814d486a73389a36d02a4e5b1e04e43edd13a439"
+mixins = "e59da9094f0c2fdda6c627fe9eff22dec6a906f0"

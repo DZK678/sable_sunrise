@@ -1,0 +1,5 @@
+[toolchain]
+# The compiler the pinned Sunrise SDK requires. Move it only together with the Sunrise pin.
+channel = "1.99.1"
+profile = "minimal"
+components = ["rustfmt", "clippy"]

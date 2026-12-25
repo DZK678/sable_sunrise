@@ -1,0 +1,11 @@
+# The game-independent crates. They live inside the mod folder because `cargo sunrise-mod`
+# refuses path dependencies outside the package it builds (DECISIONS.md, D-01).
+[workspace]
+resolver = "3"
+members = [
+    "crates/sable-sunrise/crates/sable-core",
+    "crates/sable-sunrise/crates/sable-protocol",
+]
+# The mod depends on `.sunrise/sdk`, which only `cargo sunrise-mod` creates. As a member it would
+# stop every plain Cargo command on a fresh checkout. `scripts/check-sunrise.sh` builds it.
+exclude = ["crates/sable-sunrise"]

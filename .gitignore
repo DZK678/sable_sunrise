@@ -1,0 +1,7 @@
+# Nothing here should ever be built locally (AGENTS.md, rule 1); these are safety nets.
+target/
+.sunrise/
+*.smod
+
+# Reference clones live in the temp folder, never in this tree.
+/sable_sunrise_refs/

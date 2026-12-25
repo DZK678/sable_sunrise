@@ -1,0 +1,11 @@
+//! Game-independent maths and state for Sable sub-levels.
+//!
+//! This crate must not depend on Sunrise or on the NeoForge bridge, so that all of it can be
+//! tested in seconds without the game. See `ARCHITECTURE.md`.
+#![forbid(unsafe_code)]
+
+pub mod collision;
+pub mod interpolation;
+pub mod plot;
+pub mod pose;
+pub mod raycast;

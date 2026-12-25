@@ -1,0 +1,10 @@
+# Standalone on purpose: the mod packer refuses workspace inheritance.
+[package]
+name = "sable-core"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "Game-independent maths and state for a client-only port of Sable."
+publish = false
+
+[dependencies]

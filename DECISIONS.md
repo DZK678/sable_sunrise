@@ -1,0 +1,97 @@
+# Decisions
+
+Newest last. Add an entry when a later reader would ask "why is it like this?". Do not rewrite old entries; supersede them.
+
+## Pinned versions
+
+[scripts/pins.txt](scripts/pins.txt) is what the scripts read. This table explains it.
+
+| What | Version | Commit |
+|---|---|---|
+| Sunrise SDK | 26.3, protocol 777, `sdk-814d486a…` | `814d486a73389a36d02a4e5b1e04e43edd13a439` |
+| horizon-mixins | matches that SDK | `e59da9094f0c2fdda6c627fe9eff22dec6a906f0` |
+| sunrise-neoforge-bridge | 0.1.1 | `636848e54f2fd8643f4b13fda6c0173458b104aa` |
+| Sable (reference) | 2.0.7, Minecraft 1.21.1, protocol 767 | `b3ce94b20b614822a255e13ee44aff9ff39cb699` |
+| sable-companion (reference) | MIT | `652ecf0e051846f3a433dd20126dd4d64ec3793a` |
+| Rust | 1.99.1 | `rust-toolchain.toml` |
+
+The Sunrise commit is written in `scripts/pins.txt` and `sunrise-mod.toml`; `check-sunrise.sh` fails if they differ. The
+hash of the prebuilt mod tool in that script belongs to the same pin.
+
+## Answers from the maintainer, 2026-12-25
+
+### D-01: The game-independent crates live inside the mod folder
+
+`cargo sunrise-mod` refuses path dependencies outside the package. So `sable-core` and `sable-protocol` are in
+`crates/sable-sunrise/crates/`, and the root workspace lists them as members and excludes the mod. The mod cannot be a
+member, because it depends on `.sunrise/sdk`, which does not exist on a fresh checkout. Nested manifests cannot inherit
+from the workspace, because the packer refuses that.
+
+### D-02: Pin Sunrise 814d486
+
+It is the commit the bridge pins, and a published SDK exists for it. Read Sunrise HEAD if useful, but build and cite the pin.
+Move the pin only after the bridge moves.
+
+### D-03: Use the bridge as a separate mod, and fix its gaps upstream
+
+The bridge is a run-time dependency at a pinned commit, not a fork or a vendored copy. Its gaps are fixed by PRs to its
+repository. Tasks that need one are `[BLOCKED]` until it is merged and the pin moves. PRs come from a fork, since this
+project's account cannot push there.
+
+### D-04: Only NeoForge 1.21.1 with Sable 2.0.7
+
+Companion mods (Create, Aeronautics and others) come after Sable itself works, in M5.
+
+### D-05: Golden vectors are derived by hand
+
+There are no packet captures. Vectors are worked out from the Java codecs and labelled so. A wrong reading of the Java
+would therefore pass its own test, so replace or confirm vectors when a real capture exists.
+
+### D-06: Typed API, then narrow mixins, then OVERWRITE
+
+`OVERWRITE` needs an entry in this file. If M3 needs a change to Sunrise itself, the task becomes `[BLOCKED]` and a draft goes
+to `proposals/` for the maintainer to review. Nothing is sent to Sunrise without their decision.
+
+### D-07: One branch and PR for each task
+
+Agents merge their own PRs once CI is green. Only the bootstrap went straight to `main`.
+
+### D-08: Fetch over HTTPS, push over SSH
+
+`origin` is `https://github.com/DZK678/sable_sunrise.git`. The maintainer's `gh` token has no `workflow` scope, so pushes that
+touch `.github/workflows/` fail over HTTPS.
+
+### D-09: MIT, no copied Java, AI disclosed
+
+Original code is MIT. Java from Sable is not copied, except constants and short formulas needed for parity, listed in
+NOTICE.md. `sable-companion` (MIT) is the reference for maths. The README discloses AI assistance.
+
+## Made during the bootstrap
+
+### D-10: Always offer Sable's channels and never answer `udp_activation`
+
+All 17 channels are mandatory, so a server refuses a client that lacks one. The server stays on TCP until the client sends
+its UDP authentication, so ignoring the token is a complete fallback, not a degraded one. UDP is M5.
+
+### D-11: Consume Sable payloads on the game thread, in packet order
+
+Bridge handlers run on its proxy thread. Handling a payload there would race the chunks around it. The handler returns
+`PayloadAction::PassThrough`, the payload reaches Sunrise in order, and this mod reads it in `Hooks::client_packet`. At the pin
+Sunrise ignores a payload on a channel it does not know (the `_ => {}` arm in
+`crates/sunrise-client-gameplay/src/game/network/remote/mod_client.rs`). M1-03 proves this in the game.
+
+### D-12: Draw sub-levels with the public model instance API first
+
+`WorldDrawContext::draw_model_instances` takes an `f64` origin and a 3×4 transform for each copy, and hidden faces, which is
+enough for a turning block. It needs no engine change, so M3 is not blocked. Its cost for large ships and its lighting are not
+measured; M3-07 does that, and only a measured shortfall justifies a proposal to Sunrise.
+
+### D-13: CI downloads the prebuilt mod tool
+
+`check-sunrise.sh` takes `cargo-sunrise-mod` from the pinned SDK release instead of compiling it, and checks a SHA-256 written in
+the script. The hash is from that release's `SHA256SUMS`, whose signature was checked against Sunrise's release key.
+
+### D-14: `sunrise-integration` is skipped through a `changes` job
+
+GitHub's `paths` filter covers a whole workflow. The two jobs share one, so a small job compares the commits instead. It also
+runs the build when a script or pin the build uses changes.

@@ -1,0 +1,7 @@
+# name | repository | commit
+# The one list of pinned references. fetch-refs.sh, fetch-refs.ps1 and check-sunrise.sh read it.
+# The Sunrise commit must equal [native].sunrise in crates/sable-sunrise/sunrise-mod.toml.
+sunrise | https://github.com/sunrise-org/sunrise.git | 814d486a73389a36d02a4e5b1e04e43edd13a439
+sable | https://github.com/ryanhcode/sable | b3ce94b20b614822a255e13ee44aff9ff39cb699
+sunrise-neoforge-bridge | https://github.com/horizon-rust-mod-rewrites/sunrise-neoforge-bridge | 636848e54f2fd8643f4b13fda6c0173458b104aa
+sable-companion | https://github.com/ryanhcode/sable-companion | 652ecf0e051846f3a433dd20126dd4d64ec3793a
