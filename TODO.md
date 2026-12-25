@@ -36,7 +36,7 @@ Take the first `[ ]` task whose dependencies are done. AGENTS.md has the workflo
 
 Codec tasks follow `packet::SnapshotInfo`: a golden vector worked out from the Java, a cut at every length, and trailing bytes.
 
-- [ ] **M2-01 Pose transforms.** `Pose`: point and direction, both ways. *Accept:* tests for identity, a 90° turn on each axis worked out by
+- [x] **M2-01 Pose transforms.** `Pose`: point and direction, both ways. *Accept:* tests for identity, a 90° turn on each axis worked out by
   hand, a rotation point that is not the origin, a round trip within 1e-6 at plot coordinates, and a quaternion that is not quite unit
   length. *Check:* Core.
 - [ ] **M2-02 Pose interpolation.** Needs M2-01. `lerp` (normalised lerp) and `render_pose` (slerp), taking the shorter way round. *Accept:*
