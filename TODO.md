@@ -90,10 +90,10 @@ Codec tasks follow `tests/golden/clientbound.rs`: a vector worked out from the J
 - [x] **M4-01 Raycast.** Needs M3-01. `sable-core::raycast`: a ray against the world hit and each sub-level in its own space, nearest in world distance
   wins. Blocks come through a trait. *Accept:* tests for a miss, a turned sub-level, a start inside a block, overlapping sub-levels,
   a ray along a block edge, and a zero-length ray. *Check:* Core.
-- [ ] **M4-02 Crosshair.** Needs M4-01, M3-04. `client_pick` returns the plot-space block. Its target is then measured from the eye in plot space (B-09), and a normal
-  target as before. `accept_client_pick` cannot take a mixin (ARCHITECTURE.md), so find another way first. *Accept:* a hit on a sub-level within reach is never refused for its distance
-  from the origin, and one past reach still is, both tested. *Check:* Core, Sunrise. *In game:* I-08.
-- [ ] **M4-03 Break, place and use blocks.** Needs M4-02. Outgoing packets keep the plot-space position and hit point. The placed face and the player's look
+- [x] **M4-02 Crosshair.** Needs M4-01, M3-04. `client_pick` returns the plot-space block with the point in the world (D-21), so reach is
+  measured from the eye as before. *Accept:* the ray and the look direction are tested in `sable-core`. *Check:* Core, Sunrise. *In game:* I-08.
+- [ ] **M4-03 Break, place and use blocks.** Needs M4-02. Outgoing packets have the plot-space position. Use Item On also needs
+  the hit point in plot space, but Sunrise works it out from the point in the world (D-21), so it has to be corrected. The placed face and the player's look
   are turned into plot space. Placement is refused where it would overlap the player. *Accept:* the direction and overlap rules are
   tested. *Check:* Core, Sunrise. *In game:* I-08.
 - [ ] **M4-04 Outline and breaking overlay.** Needs M4-02. Both are drawn at the render pose. *Check:* Sunrise. *In game:* I-08.

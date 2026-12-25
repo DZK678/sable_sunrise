@@ -8,14 +8,15 @@ pub mod bridge;
 pub mod chunks;
 mod connection;
 mod entities;
+mod pick;
 mod render;
 
 use connection::Connection;
 use mod_api::{
     ClientBlockChangedEvent, ClientChunkLoadEvent, ClientHost, ClientLevelLoadEvent,
-    ClientPacketEvent, ClientPlayerLoggingInEvent, ClientPlayerLoggingOutEvent, ClientReloadHost,
-    ClientResourcesReloadedEvent, ClientTickPostEvent, Hooks, HostSide, MovementInput,
-    MovementInputUpdateEvent, PlayerTickPreEvent, SubmitCustomGeometryEvent,
+    ClientPacketEvent, ClientPickEvent, ClientPlayerLoggingInEvent, ClientPlayerLoggingOutEvent,
+    ClientReloadHost, ClientResourcesReloadedEvent, ClientTickPostEvent, Hooks, HostSide,
+    MovementInput, MovementInputUpdateEvent, PlayerTickPreEvent, SubmitCustomGeometryEvent,
 };
 use sable_core::freeze::Step;
 use sable_core::session::Session;
@@ -131,6 +132,13 @@ impl Hooks for Mod {
     fn movement_input_update(&self, _: &dyn ClientHost, event: &mut MovementInputUpdateEvent<'_>) {
         if self.session().state().is_some_and(|it| it.holds_player()) {
             *event.input = MovementInput::default();
+        }
+    }
+
+    fn client_pick(&self, host: &mut dyn ClientHost, event: &mut ClientPickEvent<'_>) {
+        if let Some(connection) = self.session().state() {
+            let (eye, partial_tick) = (event.origin, f64::from(event.partial_tick));
+            *event.result = connection.pick(host, eye, partial_tick, *event.result);
         }
     }
 
