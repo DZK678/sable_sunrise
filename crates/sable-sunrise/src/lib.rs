@@ -19,13 +19,13 @@ use connection::Connection;
 use mod_api::{
     BlockHighlightEvent, CameraDistanceEvent, CameraPositionEvent, ClientBlockChangedEvent,
     ClientBreakProgressEvent, ClientChunkLoadEvent, ClientHost, ClientLevelLoadEvent,
-    ClientPacketEvent, ClientPickEvent, ClientPlayerLoggingInEvent, ClientPlayerLoggingOutEvent,
-    ClientReloadHost, ClientResourcesReloadedEvent, ClientTickPostEvent, ClientTickPreEvent,
-    EntityMoveEvent, Flow, Hooks, HostSide, LivingTravelMovedEvent, LoopContext, LoopSide,
-    MoveCause, MovementInput, MovementInputUpdateEvent, PlaySoundEvent,
-    PlayerStaysOnGroundSurfaceEvent, PlayerTickPostEvent, PlayerTickPreEvent,
-    RegisterRenderPipelinesEvent, Registrar, RegistrationContext, RenderFramePreEvent,
-    SubmitCustomGeometryEvent,
+    ClientPacketEvent, ClientParticleAddEvent, ClientPickEvent, ClientPlayerLoggingInEvent,
+    ClientPlayerLoggingOutEvent, ClientReloadHost, ClientResourcesReloadedEvent,
+    ClientTickPostEvent, ClientTickPreEvent, EntityMoveEvent, Flow, Hooks, HostSide,
+    LivingTravelMovedEvent, LoopContext, LoopSide, MoveCause, MovementInput,
+    MovementInputUpdateEvent, PlaySoundEvent, PlayerStaysOnGroundSurfaceEvent, PlayerTickPostEvent,
+    PlayerTickPreEvent, RegisterRenderPipelinesEvent, Registrar, RegistrationContext,
+    RenderFramePreEvent, SubmitCustomGeometryEvent,
 };
 use sable_core::freeze::Step;
 use sable_core::session::Session;
@@ -314,6 +314,16 @@ impl Hooks for Mod {
                 event.distance = room as f32;
             }
         }
+    }
+
+    // The server and the blocks themselves make particles of a sub-level in its plot. Right after
+    // this, the game drops those that are far from the camera.
+    fn client_particle_add(&self, event: &mut ClientParticleAddEvent<'_>) -> Flow {
+        if let Some(pose) = places::pose_at(*event.pos) {
+            *event.pos = pose.point_to_world(*event.pos);
+            *event.velocity = pose.direction_to_world(*event.velocity);
+        }
+        Flow::Continue
     }
 
     // The server plays sounds of a sub-level in its plot.

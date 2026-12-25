@@ -127,7 +127,8 @@ Codec tasks follow `tests/golden/clientbound.rs`: a vector worked out from the J
 - [x] **M5-03 Camera.** Needs M4-07. Follow a turning sub-level as `mixin/camera/` does, with a setting to turn it off. *Accept:* the angle rule is tested.
   *Check:* Core, Sunrise.
 - [BLOCKED] **M5-04 Block entities on sub-levels** (B-06). Chests, signs, banners. *Check:* Sunrise.
-- [ ] **M5-05 Fluids, particles and sounds.** Needs M3-05. One PR each. Done: sounds. *Check:* Sunrise.
+- [ ] **M5-05 Fluids, particles and sounds.** Needs M3-05. One PR each. Done: sounds, particles. Left: fluids, and ambient particles
+  such as torch flames (D-27). *Check:* Sunrise.
 - [ ] **M5-06 Rain, clouds and water.** Needs M3-05. No rain through a deck, no water inside a hull. *Check:* Sunrise.
 - [ ] **M5-07 Gizmo and debug views.** Needs M2-06, M2-07. *Check:* Sunrise.
 - [BLOCKED] **M5-08 Other mods' blocks** (B-05). Fallback appearance for unknown blocks, then stubs for Create and Aeronautics. *Check:* Sunrise.
