@@ -1,8 +1,7 @@
 //! Sable's payloads from the server, on the game thread and in packet order (DECISIONS.md, D-11).
 
-use sable_protocol::DecodeError;
-use sable_protocol::channel::{self, Channel};
-use sable_protocol::packet::UdpActivation;
+use sable_protocol::Clientbound;
+use sable_protocol::channel;
 use std::collections::HashSet;
 
 /// Most channel names to remember for the log. Sable has 17; a server could invent more.
@@ -31,22 +30,17 @@ impl Inbox {
             let len = payload.len();
             eprintln!("[sable_sunrise] first payload on {id}: {len} bytes");
         }
-        // One bad payload costs only itself.
-        if let Err(error) = handle(channel, payload) {
-            eprintln!("[sable_sunrise] dropped a payload on {id}: {error}");
+        match Clientbound::decode(channel, payload) {
+            // Nothing acts on a payload yet; the sub-level store is M3-02. Not answering
+            // `UdpActivation` keeps the server on TCP (DECISIONS.md, D-10).
+            Ok(_) => {}
+            // One bad payload costs only itself.
+            Err(error) => eprintln!("[sable_sunrise] dropped a payload on {id}: {error}"),
         }
     }
 
     /// Whether to log this channel: the first time only, because snapshots come every tick.
     fn is_first(&mut self, id: &str) -> bool {
         self.logged.len() < LOGGED_CHANNELS && self.logged.insert(id.to_owned())
-    }
-}
-
-fn handle(channel: Channel, payload: &[u8]) -> Result<(), DecodeError> {
-    match channel {
-        // Not answering keeps the server on TCP (DECISIONS.md, D-10).
-        channel::UDP_ACTIVATION => UdpActivation::decode(payload).map(drop),
-        _ => Ok(()),
     }
 }

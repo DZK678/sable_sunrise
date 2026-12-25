@@ -34,7 +34,7 @@ Take the first `[ ]` task whose dependencies are done. AGENTS.md has the workflo
 
 ## M2: Maths and codecs
 
-Codec tasks follow `packet::SnapshotInfo`: a golden vector worked out from the Java, a cut at every length, and trailing bytes.
+Codec tasks follow `tests/golden/clientbound.rs`: a vector worked out from the Java, a cut at every length, and a trailing byte.
 
 - [x] **M2-01 Pose transforms.** `Pose`: point and direction, both ways. *Accept:* tests for identity, a 90° turn on each axis worked out by
   hand, a rotation point that is not the origin, a round trip within 1e-6 at plot coordinates, and a quaternion that is not quite unit
@@ -44,15 +44,14 @@ Codec tasks follow `packet::SnapshotInfo`: a golden vector worked out from the J
 - [x] **M2-03 Shared wire types.** `Reader`: `i64`, `f32`, `f64`, `VarInt`, `Utf` with a length limit, `Uuid`, `Vector3d`, `Vector3f`,
   `Quaternion`, `Pose3d`, `BoundingBox3i`, `Plot`. *Accept:* golden vectors for each, a `VarInt` over 5 bytes, a negative length, bad
   UTF-8, a string over the limit, NaN and infinity in a pose refused, and a plot outside the grid. *Check:* Core.
-- [ ] **M2-04 Lifecycle codecs.** Needs M2-03. `start_tracking`, `finalize`, `stop_tracking`, `change_bounds`, `stop_moving`, `change_name`,
+- [x] **M2-04 Lifecycle codecs.** Needs M2-03. `start_tracking`, `finalize`, `stop_tracking`, `change_bounds`, `stop_moving`, `change_name`,
   `recently_split`, `freeze_player`. *Accept:* golden vectors, with and without a name. *Check:* Core.
 - [ ] **M2-05 Snapshot codec.** Needs M2-03. *Accept:* golden vectors with 0, 1 and 2 entries; a count larger than the bytes left is an error
   before anything is allocated. *Check:* Core.
 - [ ] **M2-06 Serverbound writers.** Needs M2-03. `punch_sub_level` and `gizmo_move_sub_level`. *Accept:* the bytes written equal the golden
   vectors, with negative block coordinates. *Check:* Core.
-- [ ] **M2-07 Configuration payloads.** Needs M2-03. `dimension_physics`, `floating_material`, `physics_property`, `enter_gizmo_mode`. The NBT reader has
-  a depth limit. *Accept:* golden vectors with every optional present and absent; nesting past the limit is an error.
-  *Check:* Core.
+- [x] **M2-07 Configuration payloads.** Needs M2-03. `enter_gizmo_mode` is decoded. `dimension_physics`, `floating_material` and `physics_property`
+  are passed over unread (D-17). *Accept:* tested in `tests/golden/clientbound.rs`. *Check:* Core.
 - [ ] **M2-08 Snapshot buffer.** Needs M2-02. PROTOCOL.md, "Snapshot smoothing", for one sub-level. *Accept:* tests for out-of-order and
   duplicate ticks, extending past the last pose, the one-tick limit, a stop, and dropping old poses. Constants are in NOTICE.md.
   *Check:* Core.

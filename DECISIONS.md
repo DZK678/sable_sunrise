@@ -111,3 +111,13 @@ handles. After a quick rejoin, the old connection's disconnect can also arrive a
 them apart. `Hooks::client_player_logging_in` and `client_player_logging_out` run on the game thread. Login fires while the
 login packet is handled, before any payload that follows it. So `sable_core::session::Session` needs no hand-over between
 threads. The bridge's hook is still the way to learn the real server address for UDP (M5-01).
+
+## Made during M2
+
+### D-17: Physics settings are accepted and not decoded
+
+`physics_property`, `floating_material` and `dimension_physics` only feed Sable's server physics, lift and propellers, which
+are out of scope (AGENTS.md, rule 5). Their readers in the Java are `sublevel/system/SubLevelPhysicsSystem.java`,
+`sublevel/ServerSubLevel.java`, `physics/floating_block/` and `api/block/`. So `Clientbound::decode` returns `None` for
+them, and this mod needs no NBT reader. The channels are still offered, because the server refuses a client without them.
+If a companion mod's client side needs one in M5, PROTOCOL.md has the layouts.
