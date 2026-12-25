@@ -180,3 +180,30 @@ Sunrise draws both at the block, which is in the plot, and none of the functions
   follow the High Contrast Block Outline setting or grow on very wide screens.
 - **Cracks:** they are drawn on the outline shape, not on the model, so they can be a little off on a block such as a flower. Each of
   the ten stages has an optional render pipeline with the game's own texture and blending.
+
+### D-23: The player collides with sub-levels through this mod's own code
+
+`sable_core::collision` works out the move, and three hooks apply it. No mixin is needed. `SCG` is
+`crates/sunrise-client-gameplay/src/game` in Sunrise.
+
+- `entity_move` gives the movement and lets a mod change it before the game's own collision runs. Java hooks in at the same place:
+  `EntityMixin` in `mixin/entity/entity_sublevel_collision/` redirects `Entity.collide`. It fires for the client's own player
+  (`crates/sunrise-sim/src/motion/integrate.rs`, `move_ordinary`). It has no host, so the block shapes near the player are read in
+  `player_tick_pre`.
+- `living_travel_moved` changes the velocity after the move, before gravity and drag.
+- `player_tick_post` carries the player and sets the ground flag. Sunrise sends the position after it (`tick_remote_player` in
+  `SCG/network/remote/tick_client.rs`).
+
+Sunrise's moving colliders are not used, although they are turned boxes too:
+
+| | Sable (`sublevel/entity_collision/SubLevelEntityCollision.java`) | Sunrise (`crates/sunrise-core/src/geometry/oriented.rs`) |
+|---|---|---|
+| Where they come from | Any sub-level | An entity to which a server gave a collider. A client mod can't add one, and `client_placed_moving_colliders` (`SCG/modding/native_colliders_client.rs`) takes no mixin |
+| Slopes | Up to 40° is ground, steeper is a wall | One world axis at a time (`collide`). Slopes are climbed as steps (`step_heights`), with no limit on the angle |
+| Player's box | Turns with the sub-level | Stays in line with the world |
+| Carrying | In the substeps, also during a jump | After all entities have ticked, only while standing |
+| Blocks that are not full cubes | Every box of the shape | Every box it is given |
+| Size | The blocks near the player | A grid over all boxes, which a mod would have to keep up to date |
+
+The Java class is not translated (D-09). The rules a player notices stay the same: the 40° limit, at least 8 substeps, a box that turns
+with the sub-level, stepping up, and carrying until there is no block near.
