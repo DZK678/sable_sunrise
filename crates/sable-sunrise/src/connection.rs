@@ -22,6 +22,7 @@ use sable_core::fluids::{self, Liquid};
 use sable_core::freeze::{Freeze, Step};
 use sable_core::plot::{Bounds, PlotCoord};
 use sable_core::pose::Pose;
+use sable_core::punch::{Punch, punch};
 use sable_core::raycast::look_direction;
 use sable_core::rider;
 use sable_core::roofs::roofs;
@@ -236,6 +237,28 @@ impl Connection {
     /// Moves the sub-level that the player drags in gizmo mode.
     pub fn drag_gizmo(&mut self) -> Option<Serverbound> {
         self.gizmo.drag(&self.levels)
+    }
+
+    /// What to tell the server when the player hits the block that they look at. Java leaves out
+    /// blocks that are gone at once, which is every block for a creative player.
+    pub fn punch(&self, host: &dyn ClientHost) -> Option<Serverbound> {
+        let player = host.local_player()?;
+        let abilities = player.abilities(host)?;
+        if abilities.instabuild || !abilities.may_build {
+            return None;
+        }
+        let CrosshairTarget::Block { pos, hit, .. } = host.crosshair_target()? else {
+            return None;
+        };
+        let block = [pos.x, pos.y, pos.z];
+        let look = look_direction(player.entity().rotation(host)?);
+        let riding = self.walker.riding();
+        let Punch { offset, direction } = punch(block, hit.point, look, riding, &self.levels)?;
+        Some(Serverbound::Punch {
+            block,
+            offset,
+            direction,
+        })
     }
 
     /// What the crosshair points at, if the game has `found` this without sub-levels.

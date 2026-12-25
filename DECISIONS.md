@@ -309,3 +309,13 @@ here the bridge did that. The bridge passes the packet on unchanged. Punching (M
 The boxes of sub-levels appear with those of entities (F3 + B). The lines about playback are an entry of their own in the debug options and
 start off, since the game leaves that choice to the player. Two options for developers of Sable are left out: the borders of loaded chunks
 and the boxes of snapshots.
+
+### D-31: A punch is sent when the attack key goes down on a block
+
+`interaction_key_mapping_triggered` tells of the press, and `crosshair_target` of the block. The hit is known in the world, so it goes back
+into its block with the pose of the last tick. Differences from Java:
+
+- A creative player never punches. Java lets them with an item that breaks nothing, such as a sword.
+- Holding the key while the crosshair wanders to another block is not another punch.
+- The cooldown is left to the server, which counts it for each player anyway.
+- Rowing with a paddle is left out. Sable has a tag for paddles, but only other mods put items into it (M5-08).
