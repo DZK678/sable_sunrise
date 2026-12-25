@@ -285,10 +285,10 @@ impl Hooks for Mod {
             // It fails only for a player who is gone.
             let _ = player.set_pos(host, world);
         }
-        let step = self
-            .session()
-            .state()
-            .map(|it| it.player_tick(host, event.player));
+        let step = self.session().state().map(|it| {
+            it.seat_player(host, event.player);
+            it.player_tick(host, event.player)
+        });
         self.ticking.store(player.id(), Ordering::Relaxed);
         let place = match step {
             None | Some(Step::Free) => return,

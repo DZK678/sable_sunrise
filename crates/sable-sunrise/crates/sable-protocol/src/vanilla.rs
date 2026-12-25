@@ -1,9 +1,13 @@
-//! The packet of Minecraft 1.21.1 that has to be changed for Sable.
+//! The packets of Minecraft 1.21.1 that have to be changed for Sable.
 
 use crate::reader::{DecodeError, Reader};
 
 /// The number of the serverbound packet Use Item On.
 pub const USE_ITEM_ON: i32 = 0x38;
+/// The number of the serverbound packet Use Item.
+pub const USE_ITEM: i32 = 0x39;
+/// The number of the serverbound packet Move Player Rot.
+pub const MOVE_PLAYER_ROT: i32 = 0x1C;
 
 /// Puts another hit point into a Use Item On packet: `point` gives it for the block that is used,
 /// from the block's lowest corner. `Ok(None)` leaves the packet as it is.
@@ -17,14 +21,46 @@ pub fn with_hit_point(
     let _face = reader.var_int()?;
     let start = payload.len() - reader.len();
     let _old = reader.vector3f()?;
-    let end = payload.len() - reader.len();
-    let Some(point) = point(block) else {
-        return Ok(None);
-    };
-    let mut changed = payload.to_vec();
-    let bytes = point.into_iter().flat_map(f32::to_be_bytes);
-    drop(changed.splice(start..end, bytes));
-    Ok(Some(changed))
+    Ok(point(block).map(|point| with_numbers(payload, start, point)))
+}
+
+/// Puts another yaw and pitch into a Move Player Rot packet. `Ok(None)` leaves the packet as it is.
+pub fn with_rotation(
+    payload: &[u8],
+    rotation: impl FnOnce([f32; 2]) -> Option<[f32; 2]>,
+) -> Result<Option<Vec<u8>>, DecodeError> {
+    with_look(payload, Reader::new(payload), rotation)
+}
+
+/// Puts another yaw and pitch into a Use Item packet. `Ok(None)` leaves the packet as it is.
+pub fn with_use_rotation(
+    payload: &[u8],
+    rotation: impl FnOnce([f32; 2]) -> Option<[f32; 2]>,
+) -> Result<Option<Vec<u8>>, DecodeError> {
+    let mut reader = Reader::new(payload);
+    let _hand = reader.var_int()?;
+    let _sequence = reader.var_int()?;
+    with_look(payload, reader, rotation)
+}
+
+/// `reader` is at the yaw.
+fn with_look(
+    payload: &[u8],
+    mut reader: Reader<'_>,
+    rotation: impl FnOnce([f32; 2]) -> Option<[f32; 2]>,
+) -> Result<Option<Vec<u8>>, DecodeError> {
+    let start = payload.len() - reader.len();
+    let look = [reader.f32()?, reader.f32()?];
+    Ok(rotation(look).map(|look| with_numbers(payload, start, look)))
+}
+
+/// The payload with other numbers from a byte on. They have to fit in.
+fn with_numbers<const N: usize>(payload: &[u8], start: usize, numbers: [f32; N]) -> Vec<u8> {
+    let bytes = numbers.into_iter().flat_map(f32::to_be_bytes);
+    let after = payload.iter().skip(start + 4 * N);
+    let before = payload.iter().take(start);
+    let before = before.copied().chain(bytes);
+    before.chain(after.copied()).collect()
 }
 
 /// Java: `BlockPos.of`.
@@ -73,5 +109,25 @@ mod tests {
             let changed = with_hit_point(&payload[..length], |_| Some([0.0; 3]));
             assert_eq!(changed, Err(DecodeError::UnexpectedEnd));
         }
+    }
+
+    #[test]
+    fn the_rotation_changes_and_nothing_else() {
+        let turn = |[yaw, pitch]: [f32; 2]| Some([yaw + 90.0, -pitch]);
+        let look = |start: &[u8], look: [f32; 2], end: &[u8]| {
+            let look: Vec<u8> = look.into_iter().flat_map(f32::to_be_bytes).collect();
+            [start, &look, end].concat()
+        };
+        // It ends with whether the player is on the ground.
+        let moved = with_rotation(&look(&[], [10.0, 20.0], &[1]), turn);
+        assert_eq!(moved, Ok(Some(look(&[], [100.0, -20.0], &[1]))));
+        // It starts with the off hand and the sequence number 300.
+        let start = [1, 0xAC, 0x02];
+        let used = look(&start, [10.0, 20.0], &[]);
+        let turned = look(&start, [100.0, -20.0], &[]);
+        assert_eq!(with_use_rotation(&used, turn), Ok(Some(turned)));
+        assert_eq!(with_use_rotation(&used, |_| None), Ok(None));
+        let short = with_use_rotation(&used[..10], turn);
+        assert_eq!(short, Err(DecodeError::UnexpectedEnd));
     }
 }

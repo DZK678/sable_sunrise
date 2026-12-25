@@ -9,6 +9,7 @@ Bridge paths are in `sunrise-neoforge-bridge` at `cbdf3d0`; Sunrise paths are at
 | [B-08](#b-08) | Sunrise | No terrain meshing at a moving pose | nothing yet | none; see M3-07 |
 | [B-09](#b-09) | Sunrise | A mod's crosshair target is refused past reach | nothing; solved by D-21 | none |
 | [B-10](#b-10) | Sunrise | A mod cannot move an item frame or painting, or turn an entity as it is drawn | M3-09 | proposal written, not sent |
+| [B-12](#b-12) | Sunrise | A mod can draw a block entity with its data only while an entity is drawn | nothing; open lids, banner patterns and skins are missing | proposal written, not sent |
 
 ## B-05
 

@@ -39,6 +39,15 @@ pub fn register_channels() {
             let changed = vanilla::with_hit_point(payload, places::point_on);
             changed.ok().flatten()
         });
+        // The server wants to know how a seated player looks out of the plot (D-36).
+        api::register_serverbound_play_filter(vanilla::MOVE_PLAYER_ROT, |_, payload| {
+            let changed = vanilla::with_rotation(payload, places::look_in_seat);
+            changed.ok().flatten()
+        });
+        api::register_serverbound_play_filter(vanilla::USE_ITEM, |_, payload| {
+            let changed = vanilla::with_use_rotation(payload, places::look_in_seat);
+            changed.ok().flatten()
+        });
     });
 }
 

@@ -49,6 +49,8 @@ pub struct Connection {
     blocks: BlockRenderer,
     targets: TargetRenderer,
     entities: Entities,
+    /// The plot of what the player sits on.
+    seat: Option<PlotCoord>,
     freeze: Freeze,
     /// The player's own movement among the sub-levels.
     pub walker: Walker,
@@ -132,6 +134,8 @@ impl Connection {
         places::set_roofs(BTreeMap::new());
         self.targets = TargetRenderer::default();
         self.walker = Walker::default();
+        self.seat = None;
+        places::set_seat(None);
         chunks::drop_all(self.levels.take_released());
     }
 
@@ -278,8 +282,21 @@ impl Connection {
         pick::target(levels, dimension, host, eye, partial_tick, found).or(found)
     }
 
+    /// The sub-level that the player stands or sits on.
     fn ridden(&self) -> Option<&SubLevel> {
-        self.levels.by_id(self.walker.riding()?)
+        let seat = self.seat.and_then(|plot| self.levels.get(plot));
+        seat.or_else(|| self.levels.by_id(self.walker.riding()?))
+    }
+
+    /// The player is about to tick. Moves what they sit on before the game puts them onto it.
+    pub fn seat_player(&mut self, host: &mut dyn ClientHost, player: PlayerRef) {
+        let vehicle = player.entity().vehicle(host);
+        self.seat = vehicle.and_then(|vehicle| {
+            self.entities.update(&self.levels, &self.dimension, host);
+            self.entities.plot_of(vehicle)
+        });
+        let seat = self.seat.and_then(|plot| self.levels.get(plot));
+        places::set_seat(seat.map(|it| *it.pose()));
     }
 
     /// How much to add to the player's yaw in this frame, in degrees.
