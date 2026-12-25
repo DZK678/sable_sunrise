@@ -20,14 +20,13 @@ pub struct SnapshotInfo {
 impl SnapshotInfo {
     /// Decodes a whole payload.
     pub fn decode(payload: &[u8]) -> Result<Self, DecodeError> {
-        let mut reader = Reader::new(payload);
-        let packet = Self {
-            ms_since_last: reader.i32()?,
-            game_tick: reader.i32()?,
-            stopped: reader.bool()?,
-        };
-        reader.finish()?;
-        Ok(packet)
+        Reader::whole(payload, |reader| {
+            Ok(Self {
+                ms_since_last: reader.i32()?,
+                game_tick: reader.i32()?,
+                stopped: reader.bool()?,
+            })
+        })
     }
 }
 
@@ -45,11 +44,10 @@ pub struct UdpActivation {
 impl UdpActivation {
     /// Decodes a whole payload.
     pub fn decode(payload: &[u8]) -> Result<Self, DecodeError> {
-        let mut reader = Reader::new(payload);
-        let packet = Self {
-            token: reader.uuid()?,
-        };
-        reader.finish()?;
-        Ok(packet)
+        Reader::whole(payload, |reader| {
+            Ok(Self {
+                token: reader.uuid()?,
+            })
+        })
     }
 }

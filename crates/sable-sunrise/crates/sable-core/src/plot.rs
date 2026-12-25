@@ -53,6 +53,31 @@ impl PlotCoord {
     }
 }
 
+/// The blocks a sub-level fills, in plot space. Both corners are inside it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Bounds {
+    min: [i32; 3],
+    max: [i32; 3],
+}
+
+impl Bounds {
+    /// `None` when `max` is below `min` on any axis, which is how Sable writes "no blocks".
+    pub fn new(min: [i32; 3], max: [i32; 3]) -> Option<Self> {
+        let filled = min.iter().zip(&max).all(|(min, max)| min <= max);
+        filled.then_some(Self { min, max })
+    }
+
+    /// The lowest block.
+    pub fn min(self) -> [i32; 3] {
+        self.min
+    }
+
+    /// The highest block.
+    pub fn max(self) -> [i32; 3] {
+        self.max
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -89,5 +114,14 @@ mod tests {
         assert_eq!(PlotCoord::from_wire(0x0000_0009_0000_0005), Some(plot));
         assert_eq!(PlotCoord::from_wire(-1), None);
         assert_eq!(PlotCoord::from_wire(128), None);
+    }
+
+    #[test]
+    fn bounds_hold_at_least_one_block() {
+        let one = Bounds::new([1, 2, 3], [1, 2, 3]).unwrap();
+        assert_eq!((one.min(), one.max()), ([1, 2, 3], [1, 2, 3]));
+        assert_eq!(Bounds::new([0, 0, 0], [5, -1, 5]), None);
+        // `BoundingBox3i.EMPTY`.
+        assert_eq!(Bounds::new([i32::MAX; 3], [i32::MIN; 3]), None);
     }
 }
