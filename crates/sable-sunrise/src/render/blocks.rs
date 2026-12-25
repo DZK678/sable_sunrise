@@ -1,9 +1,12 @@
 //! Draws the blocks of sub-levels as copies of their models (DECISIONS.md, D-19).
 
-use mod_api::{BlockState, ClientHost, HostBlockStates, LevelRef, LightCoords, LightLayer};
-use mod_api::{ModelInstance, ModelRef, Overlay, WorldDrawContext};
+use mod_api::{
+    BlockState, ClientHost, ColorResolver, HostBlockStates, Identifier, LevelRef, LightCoords,
+    LightLayer, ModelInstance, ModelRef, Overlay, StandaloneModelsEvent, WorldDrawContext,
+};
 use sable_core::blocks::{Block, DrawnBlocks, PlotView};
 use sable_core::chunks::Chunk;
+use sable_core::fluids::{Fluid, Liquid, Plane};
 use sable_core::light::{Light, sky_over};
 use sable_core::plot::PlotCoord;
 use sable_core::sublevel::{SubLevels, Uuid};
@@ -13,6 +16,22 @@ use std::collections::HashMap;
 const SECTIONS_PER_TICK: usize = 32;
 /// White, which changes no colour.
 const NO_TINT: u32 = 0xFFFF_FFFF;
+/// Our models of one face of a fluid, 1 × 1 at the lowest corner of a block.
+const FLUID_MODELS: [(Liquid, Plane, &str); 6] = [
+    (Liquid::Water, Plane::X, "sable_sunrise:block/water_x"),
+    (Liquid::Water, Plane::Y, "sable_sunrise:block/water_y"),
+    (Liquid::Water, Plane::Z, "sable_sunrise:block/water_z"),
+    (Liquid::Lava, Plane::X, "sable_sunrise:block/lava_x"),
+    (Liquid::Lava, Plane::Y, "sable_sunrise:block/lava_y"),
+    (Liquid::Lava, Plane::Z, "sable_sunrise:block/lava_z"),
+];
+
+/// Tells the game about our models.
+pub fn register(event: &mut StandaloneModelsEvent<'_>) {
+    for (_, _, id) in FLUID_MODELS {
+        event.register_model(id);
+    }
+}
 
 /// The blocks of every sub-level, ready to draw.
 #[derive(Default)]
@@ -20,6 +39,7 @@ pub struct BlockRenderer {
     // By identity too, because a plot is used again.
     sub_levels: HashMap<(PlotCoord, Uuid), Rendered>,
     looks: HashMap<BlockState, Look>,
+    fluid_models: HashMap<(Liquid, Plane), ModelRef>,
     ticks: usize,
 }
 
@@ -28,6 +48,8 @@ struct Rendered {
     blocks: DrawnBlocks<Tinted>,
     /// The sky light where it is in the world.
     sky: u8,
+    /// The colour of its water.
+    water: u32,
 }
 
 /// A block state and the colour of its tinted faces, `0xAARRGGBB`.
@@ -43,6 +65,7 @@ struct Look {
     /// `None` when there is nothing to draw, as for air.
     model: Option<ModelRef>,
     opaque: bool,
+    fluid: Option<Fluid>,
 }
 
 impl BlockRenderer {
@@ -74,8 +97,15 @@ impl BlockRenderer {
             return;
         };
         self.ticks = self.ticks.wrapping_add(1);
-        let looks = &mut self.looks;
-        let mut view = LevelView { host, level, looks };
+        if self.fluid_models.is_empty() {
+            self.fluid_models = fluid_models(host);
+        }
+        let mut view = LevelView {
+            host,
+            level,
+            looks: &mut self.looks,
+            last: None,
+        };
         let mut budget = SECTIONS_PER_TICK;
         for (plot, sub_level) in levels.iter() {
             let key = (plot, sub_level.id);
@@ -87,6 +117,8 @@ impl BlockRenderer {
             if let Some(bounds) = bounds {
                 let sky = |position| view.brightness(LightLayer::Sky, position, 15);
                 rendered.sky = sky_over(sub_level.pose(), bounds, sky);
+                let water = host.biome_tint(bounds.min(), ColorResolver::Water);
+                rendered.water = water.unwrap_or(NO_TINT);
             }
         }
     }
@@ -95,20 +127,32 @@ impl BlockRenderer {
     pub fn draw(&self, levels: &SubLevels, partial_tick: f64, draw: &mut dyn WorldDrawContext) {
         // One call for each model takes far fewer draw calls than one for each block.
         let mut copies: HashMap<BlockState, Vec<ModelInstance>> = HashMap::new();
+        let mut fluids: HashMap<(Liquid, Plane), Vec<ModelInstance>> = HashMap::new();
         for ((plot, _), rendered) in &self.sub_levels {
             let Some(sub_level) = levels.get(*plot) else {
                 continue;
             };
             let pose = sub_level.render_pose(partial_tick);
             let transform = pose.block_transform();
+            let lit = |light: Light| {
+                let light = light.under_sky(rendered.sky);
+                let light = LightCoords::new(light.block, light.sky);
+                light.unwrap_or(LightCoords::FULL_BRIGHT)
+            };
             for block in rendered.blocks.iter() {
                 let origin = pose.point_to_world(block.position.map(f64::from));
-                let light = block.light.under_sky(rendered.sky);
-                let light = LightCoords::new(light.block, light.sky);
-                let light = light.unwrap_or(LightCoords::FULL_BRIGHT);
+                let light = lit(block.light);
                 let Tinted { state, tint } = block.state;
                 let copy = ModelInstance::new(origin, transform, tint, light, Overlay::NONE);
                 copies.entry(state).or_default().push(copy);
+            }
+            for face in rendered.blocks.fluids() {
+                let origin = pose.point_to_world(face.corner());
+                let transform = face.stretch(transform);
+                let (tint, light) = (rendered.water, lit(face.light));
+                let copy = ModelInstance::new(origin, transform, tint, light, Overlay::NONE);
+                let model = (face.liquid, face.plane);
+                fluids.entry(model).or_default().push(copy);
             }
         }
         for (state, copies) in &copies {
@@ -117,7 +161,21 @@ impl BlockRenderer {
                 let _ = draw.draw_model_instances(model, copies);
             }
         }
+        for (key, copies) in &fluids {
+            if let Some(model) = self.fluid_models.get(key) {
+                let _ = draw.draw_model_instances(*model, copies);
+            }
+        }
     }
+}
+
+fn fluid_models(host: &dyn ClientHost) -> HashMap<(Liquid, Plane), ModelRef> {
+    let models = FLUID_MODELS.iter().filter_map(|(liquid, plane, id)| {
+        let id = Identifier::parse(id).ok()?;
+        let model = host.render_assets().model(&id).ok()?;
+        Some(((*liquid, *plane), model))
+    });
+    models.collect()
 }
 
 /// Reads the game's level.
@@ -125,9 +183,23 @@ struct LevelView<'a> {
     host: &'a dyn ClientHost,
     level: LevelRef,
     looks: &'a mut HashMap<BlockState, Look>,
+    /// The last state that was read, because its block and its fluid are asked for in turn.
+    last: Option<([i32; 3], BlockState)>,
 }
 
 impl LevelView<'_> {
+    /// The block state at a position and what it looks like.
+    fn look(&mut self, position: [i32; 3]) -> Option<(BlockState, Look)> {
+        let host = self.host;
+        let state = match self.last {
+            Some((at, state)) if at == position => state,
+            _ => self.level.block_state(host, position)?,
+        };
+        self.last = Some((position, state));
+        let look = self.looks.entry(state);
+        Some((state, *look.or_insert_with(|| look_of(state, host))))
+    }
+
     /// One kind of light at a position, or `unloaded` where there is no chunk.
     fn brightness(&self, layer: LightLayer, position: [i32; 3], unloaded: u8) -> u8 {
         let light = self.level.brightness(self.host, layer, position);
@@ -140,13 +212,10 @@ impl PlotView for LevelView<'_> {
     type State = Tinted;
 
     fn block(&mut self, position: [i32; 3]) -> Option<Block<Tinted>> {
-        let host = self.host;
-        let state = self.level.block_state(host, position)?;
-        let look = self.looks.entry(state);
-        let look = *look.or_insert_with(|| look_of(state, host));
+        let (state, look) = self.look(position)?;
         look.model?;
         // A model copy has one tint, so all tinted faces get the first.
-        let tint = host.block_tint_color(state, 0, position);
+        let tint = self.host.block_tint_color(state, 0, position);
         let tint = tint.map_or(NO_TINT, |rgb| 0xFF00_0000 | rgb);
         let state = Tinted { state, tint };
         let opaque = look.opaque;
@@ -159,6 +228,10 @@ impl PlotView for LevelView<'_> {
             sky: self.brightness(LightLayer::Sky, position, 15),
         }
     }
+
+    fn fluid(&mut self, position: [i32; 3]) -> Option<Fluid> {
+        self.look(position)?.1.fluid
+    }
 }
 
 fn look_of(state: BlockState, host: &dyn ClientHost) -> Look {
@@ -167,5 +240,25 @@ fn look_of(state: BlockState, host: &dyn ClientHost) -> Look {
     Look {
         model,
         opaque: opaque.unwrap_or(false),
+        fluid: fluid_in(state, host),
     }
+}
+
+/// The water or lava that a block state holds.
+fn fluid_in(state: BlockState, host: &dyn ClientHost) -> Option<Fluid> {
+    let states = host.block_states();
+    let fluid = state.fluid_state(&states).filter(|it| !it.is_empty())?;
+    let is = |id| {
+        let other = host.fluid_key(id);
+        other.is_some_and(|other| fluid.fluid.is_same(&states, other))
+    };
+    let liquid = if is("minecraft:water") {
+        Liquid::Water
+    } else if is("minecraft:lava") {
+        Liquid::Lava
+    } else {
+        return None;
+    };
+    let height = f64::from(fluid.amount) / 9.0;
+    Some(Fluid { liquid, height })
 }
