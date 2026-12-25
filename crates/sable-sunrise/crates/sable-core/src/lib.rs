@@ -8,6 +8,7 @@ pub mod blocks;
 pub mod chunks;
 pub mod collision;
 pub mod interpolation;
+pub mod light;
 pub mod playback;
 pub mod plot;
 pub mod pose;

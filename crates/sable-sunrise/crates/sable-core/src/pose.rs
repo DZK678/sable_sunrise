@@ -3,6 +3,7 @@
 //! The reference is `sable-companion` (MIT),
 //! `common/src/main/java/dev/ryanhcode/sable/companion/math/Pose3dc.java`.
 
+use crate::plot::Bounds;
 use crate::vec3::{Vec3, add, cross, scale, sub};
 
 /// Places a sub-level's plot-space blocks in the world.
@@ -50,6 +51,25 @@ impl Pose {
     pub fn direction_to_local(&self, world: Vec3) -> Vec3 {
         let [x, y, z, w] = self.orientation;
         rotate([-x, -y, -z, w], world)
+    }
+
+    /// The smallest and largest corner of the box in the world that holds these blocks.
+    pub fn world_box(&self, bounds: Bounds) -> [Vec3; 2] {
+        let low = bounds.min().map(f64::from);
+        let high = bounds.max().map(|axis| f64::from(axis) + 1.0);
+        let mut corners = [[f64::INFINITY; 3], [f64::NEG_INFINITY; 3]];
+        for x in [low[0], high[0]] {
+            for y in [low[1], high[1]] {
+                for z in [low[2], high[2]] {
+                    let corner = self.point_to_world([x, y, z]);
+                    for axis in 0..3 {
+                        corners[0][axis] = corners[0][axis].min(corner[axis]);
+                        corners[1][axis] = corners[1][axis].max(corner[axis]);
+                    }
+                }
+            }
+        }
+        corners
     }
 
     /// How each block is turned: the top three rows of a transform, row by row. It moves nothing,
@@ -178,5 +198,16 @@ mod tests {
             let expected = pose.point_to_world(add(block, corner));
             assert_near(add(origin, turned), expected, 1e-6);
         }
+    }
+
+    #[test]
+    fn the_box_of_a_turned_sub_level_holds_its_corners() {
+        // One block, turned by 45° about its lowest edge.
+        let eighth = std::f64::consts::FRAC_PI_8;
+        let pose = turned([0.0, eighth.sin(), 0.0, eighth.cos()]);
+        let [min, max] = pose.world_box(Bounds::new([0; 3], [0; 3]).unwrap());
+        let root_2 = std::f64::consts::SQRT_2;
+        assert_near(min, [0.0, 0.0, -root_2 / 2.0], 1e-12);
+        assert_near(max, [root_2, 1.0, root_2 / 2.0], 1e-12);
     }
 }
