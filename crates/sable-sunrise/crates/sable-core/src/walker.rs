@@ -10,7 +10,7 @@
 //! Java: `EntityMixin.java` and `LivingEntityMixin.java` in
 //! `mixin/entity/entity_sublevel_collision/`.
 
-use crate::collision::{Body, Obstacle, Outcome, collide, fits};
+use crate::collision::{Body, Obstacle, Outcome, collide, fits, hold_to_edge};
 use crate::pose::Pose;
 use crate::raycast::Shapes;
 use crate::rider::plot_at;
@@ -48,6 +48,8 @@ pub struct Walker {
     /// The velocity that they got from a sub-level, in blocks per tick.
     inherited: Vec3,
     headroom: Headroom,
+    /// Whether they sneak in this tick.
+    sneaking: bool,
     tick: Tick,
 }
 
@@ -126,6 +128,7 @@ impl Walker {
         levels: &SubLevels,
         shapes: &impl Shapes,
     ) {
+        self.sneaking = false;
         let motion = add(velocity, self.inherited);
         // They may want to stand up.
         let standing = Body {
@@ -144,6 +147,11 @@ impl Walker {
         self.tick = Tick::Begun { body, scale, near };
     }
 
+    /// The player sneaks in this tick, so they do not walk off the sub-level that they ride.
+    pub fn sneak(&mut self) {
+        self.sneaking = true;
+    }
+
     /// Gives the motion to make in place of this one. Only the first one in a tick is the player's
     /// own, and all others stay as they are.
     pub fn moves(&mut self, motion: Vec3) -> Vec3 {
@@ -152,10 +160,10 @@ impl Walker {
         };
         let (ids, obstacles): (Vec<Uuid>, Vec<Obstacle>) = std::mem::take(near).into_iter().unzip();
         let riding = ids.iter().position(|id| Some(*id) == self.riding);
-        let motion = if riding.is_some() {
-            motion
-        } else {
-            add(motion, self.inherited)
+        let motion = match riding {
+            Some(riding) if self.sneaking => hold_to_edge(body, motion, riding, &obstacles),
+            Some(_) => motion,
+            None => add(motion, self.inherited),
         };
         let outcome = (!ids.is_empty()).then(|| collide(body, motion, riding, &obstacles));
         self.headroom = outcome.as_ref().map_or(Headroom::Stand, |it| {
@@ -318,6 +326,7 @@ mod tests {
         tick: i32,
         body: Body,
         velocity: Vec3,
+        sneaking: bool,
         /// What the walker made of the last motion.
         motion: Vec3,
     }
@@ -343,6 +352,7 @@ mod tests {
                     on_ground: false,
                 },
                 velocity: [0.0; 3],
+                sneaking: false,
                 motion: [0.0; 3],
             };
             for _ in 0..10 {
@@ -370,6 +380,9 @@ mod tests {
             self.sail();
             let (body, velocity) = (self.body, self.velocity);
             self.begin(velocity);
+            if self.sneaking {
+                self.walker.sneak();
+            }
             self.motion = self.walker.moves(velocity);
             let mut moved = self.motion;
             let landed = body.feet[1] + moved[1] < GROUND;
@@ -412,6 +425,29 @@ mod tests {
         }
         let off = length(sub(game.place(), start));
         assert!(off < 1e-3, "{:?}", game.place());
+    }
+
+    #[test]
+    fn who_sneaks_stays_on_a_ship_that_moves_and_turns() {
+        for sneaking in [true, false] {
+            let mut game = Game::new(on_deck());
+            game.tick();
+            game.sneaking = sneaking;
+            let mut stayed = true;
+            for _ in 0..100 {
+                let pose = game.levels.get(plot()).unwrap().pose();
+                let [x, _, z] = pose.direction_to_world([0.06, 0.0, 0.03]);
+                game.velocity = [x, game.velocity[1], z];
+                stayed &= game.tick().on_sub_level;
+            }
+            assert_eq!(stayed, sneaking);
+            if sneaking {
+                // They have come to the corner of the deck, with most of their box beyond it.
+                let place = sub(game.place(), [f64::from(PLOT), 0.0, f64::from(PLOT)]);
+                assert!((4.1..4.3).contains(&place[0]), "{place:?}");
+                assert!((4.1..4.3).contains(&place[2]), "{place:?}");
+            }
+        }
     }
 
     #[test]

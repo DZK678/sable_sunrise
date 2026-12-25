@@ -224,7 +224,8 @@ A tick goes in this order, as in Java:
 - Blocks of a sub-level have no friction, step sound or bounce of their own. Ice and slime feel like stone.
 - Running into a sub-level does not end sprinting, and does no damage.
 - Scaffolding is as solid as its collision shape says, so one cannot sink through it.
-- Sneaking does not stop at the edge of a sub-level (M4-11).
+- Who sneaks stops at the edge of the sub-level that they ride, as in Java. They cannot step from there onto blocks of the world or onto
+  another deck that is lower than a step. From the ground onto a sub-level they cannot sneak at all, because the game decides that alone.
 - Who has to crouch below a sub-level is slowed down by `movement_input_update`, because the game looks only at blocks of the world for
   that. They can still sprint there.
 

@@ -51,13 +51,19 @@ pub fn headroom(player: i32) -> Headroom {
     known.map_or(Headroom::Stand, |(_, headroom)| headroom)
 }
 
+/// Whether the player moves on foot. Who flies is neither slowed down nor held at an edge.
+pub fn walks(host: &dyn ClientHost) -> bool {
+    let abilities = host.local_player().and_then(|it| it.abilities(host));
+    abilities.is_some_and(|it| !it.flying)
+}
+
 /// How much of their speed the player has left who has to crouch below a sub-level. The game slows
 /// them down only below blocks of the world. `None` if they fly, because that is not slowed down.
 pub fn crouching_speed(host: &dyn ClientHost) -> Option<f32> {
-    let player = host.local_player()?;
-    if player.abilities(host)?.flying {
+    if !walks(host) {
         return None;
     }
+    let player = host.local_player()?;
     let living = host.living(player.entity())?;
     let speed = living.attribute_value(host, "minecraft:sneaking_speed");
     Some(speed.unwrap_or(SNEAKING_SPEED) as f32)
