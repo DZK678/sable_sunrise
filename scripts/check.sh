@@ -14,6 +14,9 @@ if grep -nEi 'sunrise|git *=' crates/sable-sunrise/crates/*/Cargo.toml; then
     exit 1
 fi
 
-cargo fmt --all -- --check
-cargo clippy -p sable-core -p sable-protocol --all-targets -- -D warnings
-cargo test -p sable-core -p sable-protocol
+# All of them run, so that one push shows everything that is wrong.
+failed=0
+cargo fmt --all -- --check || failed=1
+cargo clippy -p sable-core -p sable-protocol --all-targets -- -D warnings || failed=1
+cargo test -p sable-core -p sable-protocol || failed=1
+exit "$failed"

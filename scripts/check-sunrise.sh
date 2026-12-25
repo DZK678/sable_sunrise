@@ -18,8 +18,10 @@ if ! grep -qx "sunrise = \"$sunrise\"" "$mod/sunrise-mod.toml"; then
     exit 1
 fi
 
-# `cargo fmt` needs the SDK to resolve the crate, so format the files directly.
-find "$mod/src" -name '*.rs' -print0 | xargs -0 rustfmt --check --edition 2024
+# `cargo fmt` needs the SDK to resolve the crate, so format the files directly. The other checks
+# still run after a failure, so that one push shows everything that is wrong.
+formatted=true
+find "$mod/src" -name '*.rs' -print0 | xargs -0 rustfmt --check --edition 2024 || formatted=false
 
 # The tool Sunrise publishes with this SDK. The hash is from that release's SHA256SUMS, whose
 # signature was checked against Sunrise's release key. Change it together with the pin.
@@ -44,3 +46,4 @@ cd "$mod"
 cargo sunrise-mod check --with "$bridge"
 cargo sunrise-mod build --with "$bridge"
 ls -l target/sunrise-mod/*.smod
+"$formatted"
