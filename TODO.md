@@ -27,10 +27,10 @@ Take the first `[ ]` task whose dependencies are done. AGENTS.md has the workflo
   `sable-protocol`, tested with every entry and with an unknown name. *Check:* Core, Sunrise. *In game:* I-02 (settles D-11).
 - [x] **M1-04 Stay on TCP.** Needs M1-03. `sable:udp_activation` is decoded and dropped, and nothing is sent back (D-10). *Accept:* golden
   vector for the token; no code path sends UDP. *Check:* Core, Sunrise. *In game:* I-02.
-- [ ] **M1-05 One bad packet must not end the session.** The PR for B-07 is open (BLOCKERS.md). Then move the pin. *Accept:* the PR is merged and
-  `scripts/pins.txt` names a commit that has it. *Check:* Sunrise.
-- [ ] **M1-06 Upstream PRs for the other bridge gaps.** The PRs for B-01 to B-04 and B-11 are open, and linked in
-  BLOCKERS.md. As each is merged, move the pin and unblock its tasks. *Check:* Sunrise, on the PR that moves the pin.
+- [x] **M1-05 One bad packet must not end the session.** The bridge fixed it itself, and the pin has it. *Accept:* `scripts/pins.txt` names
+  a commit that has it. *Check:* Sunrise.
+- [ ] **M1-06 Upstream PRs for the other bridge gaps.** The bridge fixed the others itself. PR 17, for B-01 and B-11, is
+  open. When it is merged, move the pin and unblock its tasks. *Check:* Sunrise, on the PR that moves the pin.
 
 ## M2: Maths and codecs
 
@@ -112,10 +112,10 @@ Codec tasks follow `tests/golden/clientbound.rs`: a vector worked out from the J
 - [BLOCKED] **M4-09 Entity sub-level flag** (B-01). Use the trailing `bool` as `ClientPacketListenerMixin` does. *Accept:* tests for flag and position in every
   combination. *Check:* Core, Sunrise. *In game:* I-07.
 - [ ] **M4-10 Punch and attack.** Send `sable:punch_sub_level` under the conditions in `ClientSubLevelPunchHelper`, and attack entities on sub-levels.
-  Done: the punch (D-31). Left: [BLOCKED] attacks (B-02). *Accept:* the vectors sent are tested for standing on the ground and on another
+  Done: the punch (D-31). Left: attacks. *Accept:* the vectors sent are tested for standing on the ground and on another
   sub-level. *Check:* Core, Sunrise. *In game:* I-10.
-- [x] **M4-11 Sneaking.** Sneaking does not fall off a sub-level's edge. The server sees it only with a newer bridge (B-03). *Accept:* edge
-  test in `sable-core`. *Check:* Core, Sunrise. *In game:* I-09.
+- [x] **M4-11 Sneaking.** Sneaking does not fall off a sub-level's edge. *Accept:* edge test in `sable-core`. *Check:* Core, Sunrise.
+  *In game:* I-09.
 - [x] **M4-12 Fitting under a sub-level.** Needs M4-06. The player stays crouched where it cannot stand (`mixin/player_standup/`). *Accept:* tested with a sub-level just
   above and just below standing height. *Check:* Core, Sunrise.
 
@@ -124,10 +124,10 @@ Codec tasks follow `tests/golden/clientbound.rs`: a vector worked out from the J
 - [x] **M5-01 UDP snapshots.** Needs M3-02, M1-04. Authenticate to the real server address, answer pings, and merge with TCP by tick. Return to TCP when it goes quiet.
   *Accept:* golden datagrams for all six types, and a tested connection state machine with time passed in. *Check:* Core, Sunrise.
   *In game:* I-11.
-- [BLOCKED] **M5-02 Seats and riding** (B-06). *Check:* Core, Sunrise.
+- [ ] **M5-02 Seats and riding.** *Check:* Core, Sunrise.
 - [x] **M5-03 Camera.** Needs M4-07. Follow a turning sub-level as `mixin/camera/` does, with a setting to turn it off. *Accept:* the angle rule is tested.
   *Check:* Core, Sunrise.
-- [BLOCKED] **M5-04 Block entities on sub-levels** (B-06). Chests, signs, banners. *Check:* Sunrise.
+- [ ] **M5-04 Block entities on sub-levels.** Chests, signs, banners. *Check:* Sunrise.
 - [x] **M5-05 Fluids, particles and sounds.** Needs M3-05. One PR each. Sounds, particles (D-27), fluids, and the flames and smoke of
   torches, furnaces and campfires (D-32). *Check:* Core, Sunrise. *In game:* I-13.
 - [x] **M5-06 Rain, clouds and water.** Needs M3-05. No rain through a deck. Sable does nothing about clouds, and leaves "no water inside a
