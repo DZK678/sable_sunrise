@@ -41,6 +41,8 @@ const LONGEST: f64 = 64.0;
 
 /// How far something may reach into a body from the side or from below, and still leave it room.
 const LEEWAY: f64 = 0.05;
+/// How much shorter a motion gets at a time until it no longer goes over an edge.
+const SHORTER: f64 = 0.05;
 const UP: Vec3 = [0.0, 1.0, 0.0];
 
 /// An upright box in the world.
@@ -230,6 +232,54 @@ pub fn fits(body: &Body, obstacles: &[Obstacle]) -> bool {
         .map(|(index, it)| Solid::new(index, it, 1.0, 1.0))
         .collect();
     Room::new(&body, &solids).deepest(body.feet).is_none()
+}
+
+/// Shortens a motion so that the body does not go over an edge which it could not step up again.
+///
+/// It gets shorter along each axis of the obstacle that the body rides, so one can still walk along
+/// the edge. Java: `sable$maybeBackOffFromEdge` in `PlayerMixin.java`, which does not count blocks
+/// of the world as ground either.
+pub fn hold_to_edge(body: &Body, motion: Vec3, riding: usize, obstacles: &[Obstacle]) -> Vec3 {
+    let solids = obstacles.iter().enumerate();
+    let solids: Vec<Solid> = solids
+        .map(|(index, it)| Solid::new(index, it, 0.0, 0.0))
+        .collect();
+    let Some(ridden) = solids.get(riding) else {
+        return motion;
+    };
+    let [along, _, across] = ridden.heading;
+    // What is below the body, as deep as it can step.
+    let space = Body {
+        width: body.width - 2.0 * LEEWAY,
+        height: body.step,
+        ..*body
+    };
+    let below = sub(body.feet, scale(UP, body.step + SKIN));
+    let room = Room::new(&space, &solids);
+    let way = |[a, b]: [f64; 2]| add(scale(along, a), scale(across, b));
+    let has_ground = |to: [f64; 2]| room.deepest(add(below, way(to))).is_some();
+    if motion[1] > 0.0 || !has_ground([0.0; 2]) {
+        return motion;
+    }
+    let shorter = |part: f64| {
+        if part.abs() <= SHORTER {
+            0.0
+        } else {
+            part - SHORTER.copysign(part)
+        }
+    };
+    let [mut a, mut b] = [dot(motion, along), dot(motion, across)];
+    while a != 0.0 && !has_ground([a, 0.0]) {
+        a = shorter(a);
+    }
+    while b != 0.0 && !has_ground([0.0, b]) {
+        b = shorter(b);
+    }
+    while a != 0.0 && b != 0.0 && !has_ground([a, b]) {
+        [a, b] = [shorter(a), shorter(b)];
+    }
+    let [x, _, z] = way([a, b]);
+    [x, motion[1], z]
 }
 
 /// A box that is turned in the world.
@@ -684,6 +734,37 @@ mod tests {
         assert!(fits_below(1.79, [2.5, 1.0, 0.5]));
         // What is only touched at the side does not count.
         assert!(fits_below(1.79, [2.28, 1.0, 0.5]));
+    }
+
+    #[test]
+    fn it_can_be_held_to_an_edge() {
+        let body = at([0.5, 1.0, 0.5]);
+        let deck = |pose| [still(pose, cubes(0..1, 0..1, 0..1))];
+        let hold = |motion| hold_to_edge(&body, motion, 0, &deck(level()));
+        // Its box may stick out until only 0.05 blocks of it are left over the block.
+        assert_near(hold([0.7, -0.1, 0.0]), [0.7, -0.1, 0.0]);
+        assert_near(hold([0.8, -0.1, 0.0]), [0.7, -0.1, 0.0]);
+        assert_near(hold([0.0, -0.1, -5.0]), [0.0, -0.1, -0.7]);
+        // It can still go along the edge.
+        assert_near(hold([0.8, -0.1, 0.3]), [0.7, -0.1, 0.3]);
+        // A jump goes where it wants.
+        assert_near(hold([5.0, 0.1, 0.0]), [5.0, 0.1, 0.0]);
+
+        // A lower deck is ground only if one can step up from it again.
+        for (depth, far) in [(0.5, 2.0), (0.7, 0.7)] {
+            let mut lower = cubes(1..5, 0..1, 0..1);
+            for corners in &mut lower {
+                corners[1][1] -= depth;
+            }
+            let decks = [still(level(), [cubes(0..1, 0..1, 0..1), lower].concat())];
+            let motion = hold_to_edge(&body, [2.0, 0.0, 0.0], 0, &decks);
+            assert_near(motion, [far, 0.0, 0.0]);
+        }
+
+        // In the air nothing holds it.
+        let falling = at([0.5, 2.0, 0.5]);
+        let motion = hold_to_edge(&falling, [5.0, -0.1, 0.0], 0, &deck(level()));
+        assert_near(motion, [5.0, -0.1, 0.0]);
     }
 
     #[test]

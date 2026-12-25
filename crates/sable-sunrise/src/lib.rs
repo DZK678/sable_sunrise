@@ -323,7 +323,7 @@ impl Hooks for Mod {
     }
 
     // Who sneaks does not go where there is no block below. The game looks for one in the world
-    // only, so on a sub-level the player could not move at all.
+    // only, so on a sub-level the player could not move at all. There the walker does this.
     fn player_stays_on_ground_surface(
         &self,
         context: &dyn LoopContext,
@@ -379,6 +379,9 @@ impl Hooks for Mod {
         if connection.holds_player() {
             *event.input = MovementInput::default();
             return;
+        }
+        if event.input.key_presses.sneak && player::walks(host) {
+            connection.walker.sneak();
         }
         // The game itself slows down who sneaks and who crawls.
         if connection.walker.headroom() == Headroom::Crouch

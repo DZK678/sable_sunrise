@@ -21,6 +21,7 @@ would visibly disagree with the server, such as collision tolerances and interpo
 | Collision: 40° is the steepest ground, 8 substeps, 0.01 blocks down to the ground | `sable-core/src/collision.rs` | `sublevel/entity_collision/SubLevelCollisionConstants.java`, `SubLevelEntityCollision.java` |
 | Drag on the velocity that a sub-level gave: 0.99, 0.7, 0.8, 0.6, 0.9; stops below 0.01 | `sable-core/src/walker.rs` | `mixin/entity/entity_sublevel_collision/LivingEntityMixin.java` |
 | Headroom: the box that must fit is 0.1 blocks narrower than the player | `sable-core/src/collision.rs` | `mixinhelpers/CanFallAtleastHelper.java` |
+| Sneaking: a motion over an edge gets shorter by 0.05 blocks at a time | `sable-core/src/collision.rs` | `mixin/entity/entity_sublevel_collision/PlayerMixin.java` |
 | Plot grid: 128×128 plots, 128-chunk plots, origin index 10000 | `sable-core/src/plot.rs` | `api/sublevel/SubLevelContainer.java` |
 
 ## sable-companion
