@@ -63,7 +63,7 @@ Codec tasks follow `tests/golden/clientbound.rs`: a vector worked out from the J
 - [x] **M3-01 Sub-level store.** Needs M2-04, M2-08. `sable-core::sublevel`: sub-levels by plot and by UUID, their bounds, name, last and logical
   pose, and whether they are finalized. *Accept:* tests for start, finalize, stop, restart in the same plot, a split, and a message for
   an unknown plot. *Check:* Core.
-- [ ] **M3-02 Drive it.** Needs M1-03, M2-05, M2-09, M3-01. Payloads change the store; `client_tick_post` advances it. *Accept:* the tick is one
+- [x] **M3-02 Drive it.** Needs M1-03, M2-05, M2-09, M3-01. Payloads change the store; `client_tick_post` advances it. *Accept:* the tick is one
   `sable-core` function, tested from encoded payloads to poses. *Check:* Core, Sunrise. *In game:* I-03.
 - [ ] **M3-03 Keep plot chunks.** Needs M3-01. A `RETURN` mixin on `remote_chunk_in_range` accepts a chunk in the plot of a tracked sub-level. Chunks go
   when the sub-level does, including when the view moves and on a dimension change. Check that light arrives and that Sunrise does not
@@ -139,8 +139,8 @@ look for. The maintainer records the date and result.
 | ID | What to do | Expect | Result |
 |---|---|---|---|
 | I-01 | Join with `nf://` before the address | No "mod mismatch" screen; the player spawns | |
-| I-02 | Stay for five minutes near a sub-level | `[sable_sunrise] first payload on …` lines on stderr, in the order PROTOCOL.md gives; no disconnect | |
-| I-03 | Watch a moving sub-level | Log shows poses that follow it; its chunks are kept | |
+| I-02 | Stay for five minutes near a sub-level | `[sable_sunrise] receiving sable:…` lines on stderr, in the order PROTOCOL.md gives; no disconnect | |
+| I-03 | Start the game with `SABLE_SUNRISE_TRACE=1`, then watch a moving sub-level | Every five seconds stderr shows positions that follow it; its chunks are kept | |
 | I-04 | Look at a turning sub-level from all sides | Right blocks, no shaking, no holes, plausible light | |
 | I-05 | Log out standing on a sub-level, then join again | The player appears on it and does not fall | |
 | I-06 | Look at ships of about 100, 1,000 and 10,000 blocks | Frame times for M3-07 | |

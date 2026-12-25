@@ -9,6 +9,7 @@ crates/sable-sunrise/            the mod; `cargo sunrise-mod` packs this folder
 ├── sunrise-mod.toml             id, bridge dependency, Sunrise pin, mixin rows
 ├── src/                         the only code that touches Sunrise or the bridge
 │   ├── bridge.rs                channel registration
+│   ├── connection.rs            state for one connection: payloads in, one tick at a time
 │   └── mixins/                  one helper for each mixin row (from M3)
 └── crates/
     ├── sable-core/              maths and state: plots, poses, interpolation, raycast, collision
