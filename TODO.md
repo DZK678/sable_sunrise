@@ -111,8 +111,9 @@ Codec tasks follow `tests/golden/clientbound.rs`: a vector worked out from the J
   decision is tested, including a sub-level removed under the player. *Check:* Core, Sunrise. *In game:* I-09.
 - [BLOCKED] **M4-09 Entity sub-level flag** (B-01). Use the trailing `bool` as `ClientPacketListenerMixin` does. *Accept:* tests for flag and position in every
   combination. *Check:* Core, Sunrise. *In game:* I-07.
-- [BLOCKED] **M4-10 Punch and attack** (B-02). Send `sable:punch_sub_level` under the conditions in `ClientSubLevelPunchHelper`, and attack entities on sub-levels.
-  *Accept:* the vectors sent are tested for standing on the ground and on another sub-level. *Check:* Core, Sunrise. *In game:* I-10.
+- [ ] **M4-10 Punch and attack.** Send `sable:punch_sub_level` under the conditions in `ClientSubLevelPunchHelper`, and attack entities on sub-levels.
+  Done: the punch (D-31). Left: [BLOCKED] attacks (B-02). *Accept:* the vectors sent are tested for standing on the ground and on another
+  sub-level. *Check:* Core, Sunrise. *In game:* I-10.
 - [BLOCKED] **M4-11 Sneaking** (B-03). Sneaking does not fall off a sub-level's edge. *Accept:* edge test in `sable-core`. *Check:* Core, Sunrise.
   *In game:* I-09.
 - [x] **M4-12 Fitting under a sub-level.** Needs M4-06. The player stays crouched where it cannot stand (`mixin/player_standup/`). *Accept:* tested with a sub-level just

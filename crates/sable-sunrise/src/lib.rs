@@ -24,18 +24,19 @@ use mod_api::{
     ClientLevelLoadEvent, ClientPacketEvent, ClientParticleAddEvent, ClientPickEvent,
     ClientPlayerLoggingInEvent, ClientPlayerLoggingOutEvent, ClientReloadHost,
     ClientResourcesReloadedEvent, ClientTickPostEvent, ClientTickPreEvent, DebugEntry, DebugGroup,
-    EntityMoveEvent, Flow, FogType, Hooks, HostSide, LivingTravelMovedEvent, LoopContext, LoopSide,
-    MoveCause, MovementInput, MovementInputUpdateEvent, PlaySoundEvent,
-    PlayerStaysOnGroundSurfaceEvent, PlayerTickPostEvent, PlayerTickPreEvent,
-    RegisterDebugEntriesEvent, RegisterDebugRenderersEvent, RegisterRenderPipelinesEvent,
-    Registrar, RegistrationContext, RenderFramePreEvent, ScreenMouseButtonPressedPostEvent,
-    ScreenMouseButtonReleasedPostEvent, StandaloneModelsEvent, SubmitCustomGeometryEvent,
-    TickWeatherEffectsEvent,
+    EntityMoveEvent, Flow, FogType, Hooks, HostSide, InteractionAttempt, InteractionKey,
+    InteractionKeyMappingTriggeredEvent, LivingTravelMovedEvent, LoopContext, LoopSide, MoveCause,
+    MovementInput, MovementInputUpdateEvent, PlaySoundEvent, PlayerStaysOnGroundSurfaceEvent,
+    PlayerTickPostEvent, PlayerTickPreEvent, RegisterDebugEntriesEvent,
+    RegisterDebugRenderersEvent, RegisterRenderPipelinesEvent, Registrar, RegistrationContext,
+    RenderFramePreEvent, ScreenMouseButtonPressedPostEvent, ScreenMouseButtonReleasedPostEvent,
+    StandaloneModelsEvent, SubmitCustomGeometryEvent, TickWeatherEffectsEvent,
 };
 use sable_core::freeze::Step;
 use sable_core::session::Session;
 use sable_core::vec3::add;
 use sable_core::walker::{Headroom, Walker};
+use sable_protocol::Serverbound;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
@@ -69,6 +70,15 @@ impl Mod {
             && let Some(connection) = self.session().state()
         {
             act(&mut connection.walker);
+        }
+    }
+
+    fn send(&self, host: &mut dyn ClientHost, payload: &Serverbound) {
+        if let Err(error) = bridge::send(host, payload)
+            && let Some(connection) = self.session().state()
+        {
+            let id = payload.channel().id;
+            connection.log_once(format!("cannot send {id}: {error}"));
         }
     }
 
@@ -234,12 +244,23 @@ impl Hooks for Mod {
         if open_gizmo && !host.mod_screen_open(gizmo::SCREEN) {
             eprintln!("[sable_sunrise] the game does not open the gizmo screen now");
         }
-        if let Some(payload) = moved
-            && let Err(error) = bridge::send(host, &payload)
-            && let Some(connection) = self.session().state()
-        {
-            connection.log_once(format!("cannot move a sub-level: {error}"));
+        if let Some(payload) = moved {
+            self.send(host, &payload);
         }
+    }
+
+    fn interaction_key_mapping_triggered(
+        &self,
+        host: &mut dyn ClientHost,
+        event: &mut InteractionKeyMappingTriggeredEvent,
+    ) -> Flow {
+        if event.key == InteractionKey::Attack && event.attempt == InteractionAttempt::Press {
+            let punch = self.session().state().and_then(|it| it.punch(host));
+            if let Some(payload) = punch {
+                self.send(host, &payload);
+            }
+        }
+        Flow::Continue
     }
 
     // Each tick moves the player by their velocity first and adds gravity to it afterwards. So a

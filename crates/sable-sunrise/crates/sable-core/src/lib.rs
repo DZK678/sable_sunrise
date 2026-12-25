@@ -18,6 +18,7 @@ pub mod outline;
 pub mod playback;
 pub mod plot;
 pub mod pose;
+pub mod punch;
 pub mod raycast;
 pub mod rider;
 pub mod roofs;

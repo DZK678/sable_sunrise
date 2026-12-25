@@ -118,7 +118,7 @@ Java paths are under `common/src/main/java/dev/ryanhcode/sable/`. Rust paths mar
 | `mixin/clip_overwrite/` | Raycasts through sub-levels | *core* `raycast.rs`, `pick.rs` | M4 |
 | `mixin/interaction_distance/` | Reach in plot space | `pick.rs`, `mixins/` | M4 |
 | `mixin/block_placement/` | Placement checks | *core* `collision.rs`, `pick.rs` | M4 |
-| `mixin/punching/`, `network/client/ClientSubLevelPunchHelper` | Punching a sub-level | `pick.rs` | M4 |
+| `mixin/punching/`, `network/client/ClientSubLevelPunchHelper` | Punching a sub-level | *core* `punch.rs` | M4 |
 | `sublevel/entity_collision/` | Player against a turned sub-level | *core* `collision.rs` | M4 |
 | `mixin/entity/entity_sublevel_collision/`, `mixin/entity/entity_collision/` | Applying it, and carried velocity | `player.rs` | M4 |
 | `mixin/entity/entities_stick_sublevels/` (with `player/`, `packet_mixin/`) | Tracking and position rewrites | `player.rs`, `entities.rs` | M4 |
