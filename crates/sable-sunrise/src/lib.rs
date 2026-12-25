@@ -7,7 +7,9 @@
 pub mod bridge;
 pub mod chunks;
 mod connection;
+mod debug;
 mod entities;
+mod gizmo;
 mod pick;
 pub mod places;
 pub mod player;
@@ -21,33 +23,42 @@ use mod_api::{
     ClientBlockChangedEvent, ClientBreakProgressEvent, ClientChunkLoadEvent, ClientHost,
     ClientLevelLoadEvent, ClientPacketEvent, ClientParticleAddEvent, ClientPickEvent,
     ClientPlayerLoggingInEvent, ClientPlayerLoggingOutEvent, ClientReloadHost,
-    ClientResourcesReloadedEvent, ClientTickPostEvent, ClientTickPreEvent, EntityMoveEvent, Flow,
-    FogType, Hooks, HostSide, LivingTravelMovedEvent, LoopContext, LoopSide, MoveCause,
-    MovementInput, MovementInputUpdateEvent, PlaySoundEvent, PlayerStaysOnGroundSurfaceEvent,
-    PlayerTickPostEvent, PlayerTickPreEvent, RegisterRenderPipelinesEvent, Registrar,
-    RegistrationContext, RenderFramePreEvent, StandaloneModelsEvent, SubmitCustomGeometryEvent,
+    ClientResourcesReloadedEvent, ClientTickPostEvent, ClientTickPreEvent, DebugEntry, DebugGroup,
+    EntityMoveEvent, Flow, FogType, Hooks, HostSide, LivingTravelMovedEvent, LoopContext, LoopSide,
+    MoveCause, MovementInput, MovementInputUpdateEvent, PlaySoundEvent,
+    PlayerStaysOnGroundSurfaceEvent, PlayerTickPostEvent, PlayerTickPreEvent,
+    RegisterDebugEntriesEvent, RegisterDebugRenderersEvent, RegisterRenderPipelinesEvent,
+    Registrar, RegistrationContext, RenderFramePreEvent, ScreenMouseButtonPressedPostEvent,
+    ScreenMouseButtonReleasedPostEvent, StandaloneModelsEvent, SubmitCustomGeometryEvent,
     TickWeatherEffectsEvent,
 };
 use sable_core::freeze::Step;
 use sable_core::session::Session;
 use sable_core::vec3::add;
 use sable_core::walker::{Headroom, Walker};
-use std::sync::atomic::{AtomicU32, Ordering};
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 /// The entity id of nobody. It is -1 on the wire, which servers do not give out.
 const NOBODY: u32 = u32::MAX;
 
+fn lock(session: &Mutex<Session<Connection>>) -> MutexGuard<'_, Session<Connection>> {
+    session.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
 struct Mod {
-    session: Mutex<Session<Connection>>,
+    /// Shared with the lines of the debug screen, which the game asks for on its own.
+    session: Arc<Mutex<Session<Connection>>>,
     /// The player whose tick it is, or `NOBODY`. Hooks for every moving entity read it, so it is
     /// not behind the lock.
     ticking: AtomicU32,
+    /// Whether the player wants to see the boxes of entities.
+    hitboxes: AtomicBool,
 }
 
 impl Mod {
     fn session(&self) -> MutexGuard<'_, Session<Connection>> {
-        self.session.lock().unwrap_or_else(PoisonError::into_inner)
+        lock(&self.session)
     }
 
     /// Does something with the player's movement, if it is this entity that moves.
@@ -72,8 +83,9 @@ impl Default for Mod {
     fn default() -> Self {
         bridge::register_channels();
         Self {
-            session: Mutex::default(),
+            session: Arc::default(),
             ticking: AtomicU32::new(NOBODY),
+            hitboxes: AtomicBool::new(false),
         }
     }
 }
@@ -94,6 +106,56 @@ impl Hooks for Mod {
 
     fn standalone_models(&self, _: &RegistrationContext, event: &mut StandaloneModelsEvent<'_>) {
         render::blocks::register(event);
+    }
+
+    fn register_debug_entries(
+        &self,
+        _: &RegistrationContext,
+        event: &mut RegisterDebugEntriesEvent<'_>,
+    ) {
+        let session = Arc::clone(&self.session);
+        let lines = move |_: &dyn ClientHost, lines: &mut Vec<String>| {
+            if let Some(connection) = lock(&session).state() {
+                lines.extend(connection.debug_lines());
+            }
+        };
+        if let Some(group) = debug::group() {
+            let group = DebugGroup::Named(group);
+            let entry = DebugEntry::text(debug::TEXT.to_owned(), group, lines);
+            event.entries.push(entry);
+        }
+    }
+
+    // The game asks again whenever the player changes one of its debug views.
+    fn register_debug_renderers(
+        &self,
+        _: &RegistrationContext,
+        event: &mut RegisterDebugRenderersEvent<'_>,
+    ) {
+        let hitboxes = event.is_debug_entry_enabled(debug::HITBOXES);
+        self.hitboxes.store(hitboxes, Ordering::Relaxed);
+    }
+
+    fn screen_mouse_button_pressed_post(
+        &self,
+        _: &mut dyn ClientHost,
+        event: &mut ScreenMouseButtonPressedPostEvent<'_>,
+    ) {
+        if event.screen.mod_screen == Some(gizmo::SCREEN)
+            && let Some(connection) = self.session().state()
+        {
+            connection.gizmo.mouse_pressed();
+        }
+    }
+
+    fn screen_mouse_button_released_post(
+        &self,
+        _: &mut dyn ClientHost,
+        _: &mut ScreenMouseButtonReleasedPostEvent<'_>,
+    ) {
+        if let Some(connection) = self.session().state() {
+            connection.gizmo.mouse_released();
+        }
     }
 
     fn client_player_logging_in(&self, _: &mut dyn ClientHost, _: &mut ClientPlayerLoggingInEvent) {
@@ -160,8 +222,23 @@ impl Hooks for Mod {
     }
 
     fn client_tick_post(&self, host: &mut dyn ClientHost, _: &mut ClientTickPostEvent) {
-        if let Some(connection) = self.session().state() {
+        let (open_gizmo, moved) = {
+            let mut session = self.session();
+            let Some(connection) = session.state() else {
+                return;
+            };
             connection.tick(host);
+            (connection.gizmo.take_asked_for(), connection.drag_gizmo())
+        };
+        // The game can call this mod back when it opens a screen, so the lock is free here.
+        if open_gizmo && !host.mod_screen_open(gizmo::SCREEN) {
+            eprintln!("[sable_sunrise] the game does not open the gizmo screen now");
+        }
+        if let Some(payload) = moved
+            && let Err(error) = bridge::send(host, &payload)
+            && let Some(connection) = self.session().state()
+        {
+            connection.log_once(format!("cannot move a sub-level: {error}"));
         }
     }
 
@@ -390,7 +467,8 @@ impl Hooks for Mod {
         event: &mut SubmitCustomGeometryEvent<'_>,
     ) {
         if let Some(connection) = self.session().state() {
-            connection.draw(host, f64::from(event.view.partial_tick), event.draw);
+            let hitboxes = self.hitboxes.load(Ordering::Relaxed);
+            connection.draw(host, event.view, hitboxes, event.draw);
         }
     }
 }

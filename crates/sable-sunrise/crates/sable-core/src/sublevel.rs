@@ -212,6 +212,11 @@ impl SubLevels {
     }
 
     /// The clock that decides which server tick to show.
+    pub fn clock(&self) -> &PlaybackClock {
+        &self.clock
+    }
+
+    /// The same clock, to tell it about the server's ticks.
     pub fn clock_mut(&mut self) -> &mut PlaybackClock {
         &mut self.clock
     }

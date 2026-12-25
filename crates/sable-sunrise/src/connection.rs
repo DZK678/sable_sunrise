@@ -3,7 +3,9 @@
 //! It is used on the game thread, in packet order (DECISIONS.md, D-11).
 
 use crate::chunks;
+use crate::debug;
 use crate::entities::Entities;
+use crate::gizmo::Gizmo;
 use crate::pick::{self, LevelShapes};
 use crate::places;
 use crate::player;
@@ -13,7 +15,7 @@ use crate::settings;
 use crate::udp::Udp;
 use mod_api::{
     BlockShapeKind, BlockState, CameraEntity, ClientHost, CrosshairTarget, FogType, PlayerRef,
-    WorldDrawContext,
+    WorldDrawContext, WorldRenderView,
 };
 use sable_core::camera::{self, Turning};
 use sable_core::fluids::{self, Liquid};
@@ -26,8 +28,8 @@ use sable_core::roofs::roofs;
 use sable_core::sublevel::{SubLevel, SubLevels};
 use sable_core::vec3::{Vec3, add, scale};
 use sable_core::walker::{End, Walker};
-use sable_protocol::Clientbound;
 use sable_protocol::channel;
+use sable_protocol::{Clientbound, Serverbound};
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 /// Most messages to remember so as to log each only once.
@@ -48,8 +50,12 @@ pub struct Connection {
     /// The player's own movement among the sub-levels.
     pub walker: Walker,
     turning: Turning,
+    /// What the player does in gizmo mode.
+    pub gizmo: Gizmo,
     /// The connection for snapshots, beside the one for everything.
     udp: Option<Udp>,
+    /// Whether the last snapshot came over it.
+    over_udp: bool,
     /// The block states seen in the rain, and whether they stop it.
     stops_rain: HashMap<BlockState, bool>,
     logged: HashSet<String>,
@@ -67,6 +73,7 @@ impl Connection {
             return;
         };
         self.log_once(format!("receiving {id}"));
+        self.over_udp &= channel != channel::SNAPSHOT;
         // One bad payload costs only itself.
         match Clientbound::decode(channel, payload) {
             Ok(Some(Clientbound::FreezePlayer(id, anchor))) => self.freeze.start(id, anchor),
@@ -74,6 +81,7 @@ impl Connection {
                 let wanted = settings::UDP.is_on(host);
                 self.udp = wanted.then(|| Udp::start(token)).flatten();
             }
+            Ok(Some(Clientbound::EnterGizmo)) => self.gizmo.ask_for(),
             Ok(Some(payload)) => {
                 if let Err(error) = payload.apply(&mut self.levels) {
                     self.log_once(format!("dropped part of a payload on {id}: {error}"));
@@ -104,6 +112,7 @@ impl Connection {
             match state {
                 Ok(state) => {
                     self.log_once("receiving snapshots over UDP".to_owned());
+                    self.over_udp = true;
                     if let Err(error) = state.apply(&mut self.levels) {
                         self.log_once(format!("dropped part of a datagram: {error}"));
                     }
@@ -204,13 +213,29 @@ impl Connection {
     pub fn draw(
         &mut self,
         host: &dyn ClientHost,
-        partial_tick: f64,
+        view: &WorldRenderView<'_>,
+        hitboxes: bool,
         draw: &mut dyn WorldDrawContext,
     ) {
         let (levels, dimension) = (&self.levels, &self.dimension);
+        let partial_tick = f64::from(view.partial_tick);
         self.blocks.draw(levels, partial_tick, draw);
         self.targets
             .draw(levels, dimension, host, partial_tick, draw);
+        if hitboxes {
+            debug::draw_boxes(levels, partial_tick, draw);
+        }
+        self.gizmo.draw(levels, host, view, draw);
+    }
+
+    /// What to show on the debug screen.
+    pub fn debug_lines(&self) -> Vec<String> {
+        debug::lines(&self.levels, self.over_udp)
+    }
+
+    /// Moves the sub-level that the player drags in gizmo mode.
+    pub fn drag_gizmo(&mut self) -> Option<Serverbound> {
+        self.gizmo.drag(&self.levels)
     }
 
     /// What the crosshair points at, if the game has `found` this without sub-levels.
@@ -332,7 +357,7 @@ impl Connection {
     }
 
     /// Logs a message the first time only, because snapshots come every tick.
-    fn log_once(&mut self, message: String) {
+    pub fn log_once(&mut self, message: String) {
         if self.logged.len() < LOGGED_ONCE && !self.logged.contains(&message) {
             eprintln!("[sable_sunrise] {message}");
             self.logged.insert(message);

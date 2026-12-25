@@ -128,5 +128,6 @@ Java paths are under `common/src/main/java/dev/ryanhcode/sable/`. Rust paths mar
 | `network/udp/`, `mixin/udp/`, `network/client/SableClientNetworkEventLoop` | UDP snapshots | *protocol* `udp.rs`, `udp.rs` | M5 |
 | `mixin/particle/`, `mixin/sublevel_sounds/`, `mixin/stop_rain/`, `mixin/water_occlusion/`, `mixin/sky_light_shadow/`, `mixin/dynamic_directional_shading/`, `mixin/conduit/` | Visual and sound parity | `effects.rs` | M5 |
 | `mixin/debug_render/`, `mixin/loaded_chunk_debug/` | Debug views | `debug.rs` | M5 |
+| `debug/SableClientGizmoHandler`, `debug/GizmoScreen` | Gizmo mode | *core* `gizmo.rs`, `gizmo.rs` | M5 |
 | `mixin/compatibility/`, NeoForge `mixin/compatibility/` | Other mods | separate stubs | M5 |
 | `physics/`, `mixin/assembly/`, `mixin/explosion/`, `mixin/plot/serialization/`, `sable_rapier/` and other server code | Simulation | out of scope | none |

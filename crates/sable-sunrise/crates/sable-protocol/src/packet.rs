@@ -68,6 +68,16 @@ impl Serverbound {
         }
     }
 
+    /// The body of a vanilla `custom_payload` packet: the channel, then the payload's bytes.
+    pub fn packet_body(&self) -> Vec<u8> {
+        let id = self.channel().id;
+        // The length is a `VarInt`, which is one byte for anything below 128.
+        let mut body = vec![id.len() as u8];
+        body.extend(id.as_bytes());
+        body.extend(self.encode());
+        body
+    }
+
     /// The payload's bytes.
     pub fn encode(&self) -> Vec<u8> {
         match self {

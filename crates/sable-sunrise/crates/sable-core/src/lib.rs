@@ -11,6 +11,7 @@ pub mod collision;
 pub mod cracks;
 pub mod fluids;
 pub mod freeze;
+pub mod gizmo;
 pub mod interpolation;
 pub mod light;
 pub mod outline;
