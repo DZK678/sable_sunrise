@@ -6,7 +6,7 @@ use crate::playback::PlaybackClock;
 use crate::plot::{Bounds, PlotCoord};
 use crate::pose::Pose;
 use crate::snapshot::SnapshotBuffer;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fmt;
 
 /// A `java.util.UUID`.
@@ -39,6 +39,7 @@ pub struct SubLevel {
     last_pose: Pose,
     pose: Pose,
     snapshots: SnapshotBuffer,
+    chunks: HashSet<(i32, i32)>,
 }
 
 impl SubLevel {
@@ -55,6 +56,7 @@ impl SubLevel {
             last_pose,
             pose: last_pose,
             snapshots,
+            chunks: HashSet::new(),
         }
     }
 
@@ -89,12 +91,12 @@ impl SubLevel {
     }
 }
 
-/// Every sub-level the server has sent, by the plot its blocks are in. A new dimension starts with
-/// an empty one.
+/// Every sub-level the server has sent, by the plot its blocks are in.
 #[derive(Clone, Debug, Default)]
 pub struct SubLevels {
     by_plot: HashMap<PlotCoord, SubLevel>,
     clock: PlaybackClock,
+    released: Vec<(i32, i32)>,
 }
 
 impl SubLevels {
@@ -113,13 +115,40 @@ impl SubLevels {
     /// Adds a sub-level. One that is still in the plot is replaced, because the server is right.
     pub fn start(&mut self, plot: PlotCoord, mut sub_level: SubLevel) {
         sub_level.catch_up(&self.clock);
-        self.by_plot.insert(plot, sub_level);
+        if let Some(replaced) = self.by_plot.insert(plot, sub_level) {
+            self.released.extend(replaced.chunks);
+        }
     }
 
     /// Removes a sub-level.
     pub fn stop(&mut self, plot: PlotCoord) -> Result<(), UnknownSubLevel> {
-        self.by_plot.remove(&plot).ok_or(UnknownSubLevel)?;
+        let gone = self.by_plot.remove(&plot).ok_or(UnknownSubLevel)?;
+        self.released.extend(gone.chunks);
         Ok(())
+    }
+
+    /// Removes every sub-level and stops the clock, for a new dimension.
+    pub fn clear(&mut self) {
+        let gone = self.by_plot.drain();
+        self.released.extend(gone.flat_map(|(_, gone)| gone.chunks));
+        self.clock = PlaybackClock::default();
+    }
+
+    /// Gives a chunk that has arrived to the sub-level in whose plot it is. False if there is none.
+    ///
+    /// Java: `replaceWithPacketData` in `mixin/plot/ClientChunkCacheMixin.java`.
+    pub fn own_chunk(&mut self, x: i32, z: i32) -> bool {
+        let plot = PlotCoord::from_chunk(x, z);
+        let Some(sub_level) = plot.and_then(|plot| self.by_plot.get_mut(&plot)) else {
+            return false;
+        };
+        sub_level.chunks.insert((x, z));
+        true
+    }
+
+    /// The chunks whose sub-level has gone since the last call.
+    pub fn take_released(&mut self) -> Vec<(i32, i32)> {
+        std::mem::take(&mut self.released)
     }
 
     /// All of a sub-level's chunks are here.
@@ -206,6 +235,7 @@ impl SubLevels {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::plot::PLOT_CHUNKS;
 
     const MS_PER_TICK: f64 = 50.0;
     const SHIP: Uuid = Uuid(1);
@@ -341,5 +371,57 @@ mod tests {
         let bounds = Bounds::new([0, 0, 0], [3, 4, 5]);
         levels.set_bounds(plot(0), bounds).unwrap();
         assert_eq!(levels.get(plot(0)).unwrap().bounds, bounds);
+    }
+
+    /// The lowest chunk of a plot.
+    fn corner(x: i32) -> (i32, i32) {
+        plot(x).min_chunk().into()
+    }
+
+    #[test]
+    fn a_chunk_belongs_to_the_sub_level_in_whose_plot_it_is() {
+        let mut levels = one_ship();
+        let (x, z) = corner(0);
+        let last = PLOT_CHUNKS - 1;
+        assert!(levels.own_chunk(x, z));
+        assert!(levels.own_chunk(x + last, z + last));
+        // Outside the grid, in a plot with no sub-level, and in the world.
+        assert!(!levels.own_chunk(x - 1, z));
+        assert!(!levels.own_chunk(x + PLOT_CHUNKS, z));
+        assert!(!levels.own_chunk(x, z + PLOT_CHUNKS));
+        assert!(!levels.own_chunk(0, 0));
+    }
+
+    #[test]
+    fn chunks_go_with_their_sub_level() {
+        let mut levels = one_ship();
+        levels.start(plot(1), SubLevel::new(Uuid(2), at(0.0), at(0.0), 100));
+        let (first, second) = (corner(0), corner(1));
+        for (x, z) in [first, first, second] {
+            assert!(levels.own_chunk(x, z));
+        }
+        assert_eq!(levels.take_released(), []);
+        levels.stop(plot(0)).unwrap();
+        assert_eq!(levels.take_released(), [first]);
+        assert_eq!(levels.take_released(), []);
+        assert!(!levels.own_chunk(first.0, first.1));
+
+        // Another sub-level in the same plot does not get the chunks of the last.
+        levels.start(plot(1), SubLevel::new(Uuid(3), at(0.0), at(0.0), 100));
+        assert_eq!(levels.take_released(), [second]);
+    }
+
+    #[test]
+    fn a_new_dimension_starts_with_nothing() {
+        let mut levels = one_ship();
+        levels.clock_mut().receive(50, 100, false);
+        levels.tick(MS_PER_TICK);
+        let (x, z) = corner(0);
+        assert!(levels.own_chunk(x, z));
+        levels.clear();
+        assert_eq!(levels.iter().count(), 0);
+        assert_eq!(levels.take_released(), [(x, z)]);
+        // The clock has no time from the last dimension.
+        assert!(levels.clock_mut().is_stopped());
     }
 }

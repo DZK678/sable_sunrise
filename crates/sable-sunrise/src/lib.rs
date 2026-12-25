@@ -5,12 +5,13 @@
 //! only `cargo sunrise-mod` can resolve the bridge.
 
 pub mod bridge;
+pub mod chunks;
 mod connection;
 
 use connection::Connection;
 use mod_api::{
-    ClientHost, ClientLevelLoadEvent, ClientPacketEvent, ClientPlayerLoggingInEvent,
-    ClientPlayerLoggingOutEvent, ClientTickPostEvent, Hooks,
+    ClientChunkLoadEvent, ClientHost, ClientLevelLoadEvent, ClientPacketEvent,
+    ClientPlayerLoggingInEvent, ClientPlayerLoggingOutEvent, ClientTickPostEvent, Hooks,
 };
 use sable_core::session::Session;
 use std::sync::{Mutex, MutexGuard, PoisonError};
@@ -22,6 +23,12 @@ struct Mod {
 impl Mod {
     fn session(&self) -> MutexGuard<'_, Session<Connection>> {
         self.session.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn forget_sub_levels(&self) {
+        if let Some(connection) = self.session().state() {
+            connection.forget_sub_levels();
+        }
     }
 }
 
@@ -37,6 +44,7 @@ impl Default for Mod {
 #[mod_api::sunrise_mod]
 impl Hooks for Mod {
     fn client_player_logging_in(&self, _: &mut dyn ClientHost, _: &mut ClientPlayerLoggingInEvent) {
+        self.forget_sub_levels();
         self.session().start();
     }
 
@@ -45,12 +53,17 @@ impl Hooks for Mod {
         _: &mut dyn ClientHost,
         _: &mut ClientPlayerLoggingOutEvent,
     ) {
+        self.forget_sub_levels();
         self.session().end();
     }
 
     fn client_level_load(&self, _: &mut dyn ClientHost, _: &mut ClientLevelLoadEvent<'_>) {
+        self.forget_sub_levels();
+    }
+
+    fn client_chunk_load(&self, _: &mut dyn ClientHost, event: &mut ClientChunkLoadEvent<'_>) {
         if let Some(connection) = self.session().state() {
-            connection.enter_dimension();
+            connection.chunk_arrived(event.chunk);
         }
     }
 

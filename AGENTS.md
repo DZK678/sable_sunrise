@@ -51,7 +51,8 @@ licence rule, using an `OVERWRITE` mixin, sending anything to Sable or Sunrise, 
 Use the first of these that works:
 
 1. A typed hook or host call from the SDK.
-2. A narrow mixin (`HEAD`, `RETURN`, `MODIFY_*`, `WRAP_OPERATION`) on one function.
+2. A narrow mixin (`HEAD`, `RETURN`, `MODIFY_*`, `WRAP_OPERATION`) on one function. Most functions cannot take one:
+   ARCHITECTURE.md says how to look a function up.
 3. `OVERWRITE`, only with an entry in DECISIONS.md that says why 1 and 2 fail. It takes the function away from every
    other mod.
 
