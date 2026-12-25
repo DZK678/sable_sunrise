@@ -100,7 +100,7 @@ Codec tasks follow `tests/golden/clientbound.rs`: a vector worked out from the J
 - [x] **M4-05 Choose the collision route.** Needs M2-01. Compare Sable's `SubLevelEntityCollision` with Sunrise's moving colliders
   (`client_placed_moving_colliders`): slopes, stepping, carrying, blocks that are not full cubes, and size. *Accept:* an entry in DECISIONS.md
   with source paths. Only the choice that keeps M4-06's tests possible in `sable-core` is acceptable. *Check:* Core.
-- [ ] **M4-06 Swept box against a turned sub-level.** Needs M4-05. The player's box against block shapes, by separating axes, in substeps. *Accept:* tests for
+- [x] **M4-06 Swept box against a turned sub-level.** Needs M4-05. The player's box against block shapes, by separating axes, in substeps. *Accept:* tests for
   flat ground, a wall, a corner, a 30° and a 50° slope (walkable limit 40°), a step, a ceiling, a fast fall that must not pass through, a
   sub-level that turns into the player, and the seam between two blocks. Constants are in NOTICE.md. *Check:* Core.
 - [ ] **M4-07 Stand on it and be carried.** Needs M4-06, M3-02. Apply the collision to the local player, move and turn with the sub-level, and keep its velocity
