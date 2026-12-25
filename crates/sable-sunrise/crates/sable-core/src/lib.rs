@@ -24,6 +24,7 @@ pub mod raycast;
 pub mod rider;
 pub mod roofs;
 pub mod session;
+pub mod signs;
 pub mod snapshot;
 pub mod sublevel;
 pub mod vec3;

@@ -222,7 +222,8 @@ impl Connection {
     ) {
         let (levels, dimension) = (&self.levels, &self.dimension);
         let partial_tick = f64::from(view.partial_tick);
-        self.blocks.draw(levels, partial_tick, draw);
+        let camera = view.camera_position();
+        self.blocks.draw(levels, partial_tick, camera, draw);
         self.targets
             .draw(levels, dimension, host, partial_tick, draw);
         if hitboxes {
