@@ -6,6 +6,7 @@
 
 pub mod collision;
 pub mod interpolation;
+pub mod playback;
 pub mod plot;
 pub mod pose;
 pub mod raycast;

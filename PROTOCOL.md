@@ -109,7 +109,7 @@ From `sable-companion` (MIT), `common/src/main/java/dev/ryanhcode/sable/companio
   second pose for the last tick is ignored.
 - Playback runs 1.5 ticks behind by default (0 to 100 allowed). Between two poses it uses `lerp`; past the last one it extends
   the last two by at most one tick, unless the server said it stopped.
-- The playback speed moves 5% of the way, each snapshot, to the ratio of expected to measured time between snapshots.
+- The playback speed moves 5% of the way, each client tick, to the ratio of expected to measured time between snapshots.
   The clock is clamped to `[latest − delay, latest + 1.5]`.
 - An info packet with an older tick is ignored. The first one, and the first after a stop, sets the clock and speed 1.
 
