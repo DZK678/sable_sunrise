@@ -4,7 +4,7 @@
 //! in `mixin/entity/entity_sublevel_collision/` and in `mixin/camera/camera_zoom/`.
 
 use crate::pose::Pose;
-use crate::raycast::{Shapes, cast_sub_levels, look_angles, look_direction};
+use crate::raycast::{Shapes, cast_among, look_angles, look_direction};
 use crate::sublevel::{SubLevel, SubLevels, Uuid};
 use crate::vec3::{Vec3, add, distance, scale, sub};
 
@@ -59,10 +59,15 @@ pub fn look_in_seat(look: [f32; 2], pose: &Pose) -> [f32; 2] {
 ///
 /// The game moves the eye in a straight line from `before` to `now`. The sub-level turns, so it
 /// carries the eye along a bend, and without this the view shakes against the deck.
-pub fn shift(ridden: &SubLevel, before: Vec3, now: Vec3, partial_tick: f64) -> Vec3 {
+///
+/// `above` is how far the eye is from what they sit on, or zero for who stands. The game has the
+/// eye straight above the seat, but it belongs above it on the deck. Java:
+/// `EntityRidingSubLevelVehicleHelper.java` in `mixinhelpers/entity/`.
+pub fn shift(ridden: &SubLevel, before: Vec3, now: Vec3, above: Vec3, partial_tick: f64) -> Vec3 {
     let between = |from: Vec3, to: Vec3| add(from, scale(sub(to, from), partial_tick));
-    let from = ridden.last_pose().point_to_local(before);
-    let to = ridden.pose().point_to_local(now);
+    let on_deck = |pose: &Pose, eye: Vec3| add(pose.point_to_local(sub(eye, above)), above);
+    let from = on_deck(ridden.last_pose(), before);
+    let to = on_deck(ridden.pose(), now);
     let carried = ridden.render_pose(partial_tick);
     sub(
         carried.point_to_world(between(from, to)),
@@ -70,16 +75,14 @@ pub fn shift(ridden: &SubLevel, before: Vec3, now: Vec3, partial_tick: f64) -> V
     )
 }
 
-/// How far the camera can go back from the eye, at most `most`, before a sub-level is in the way.
+/// How far the camera can go back from the eye, at most `most`, before something is in the way.
+/// `hit` finds that between two points.
 pub fn room_behind(
     eye: Vec3,
     way: Vec3,
     most: f64,
-    levels: &SubLevels,
-    partial_tick: f64,
-    shapes: &impl Shapes,
+    hit: impl Fn(Vec3, Vec3) -> Option<Vec3>,
 ) -> f64 {
-    let pose = |sub_level: &SubLevel| sub_level.render_pose(partial_tick);
     let mut room = most;
     for corner in 0..8 {
         let offset = [0, 1, 2].map(|axis| {
@@ -88,12 +91,26 @@ pub fn room_behind(
         });
         let from = add(eye, offset);
         let to = add(from, scale(way, room));
-        if let Some((_, hit)) = cast_sub_levels(from, to, room, levels, pose, shapes) {
-            let point = add(from, scale(way, hit.distance));
+        if let Some(point) = hit(from, to) {
             room = room.min(distance(eye, point));
         }
     }
     room
+}
+
+/// Where a line between two points in the world first meets a sub-level other than `except`.
+pub fn hit_sub_level(
+    from: Vec3,
+    to: Vec3,
+    levels: &SubLevels,
+    except: Option<Uuid>,
+    partial_tick: f64,
+    shapes: &impl Shapes,
+) -> Option<Vec3> {
+    let pose = |sub_level: &SubLevel| sub_level.render_pose(partial_tick);
+    let others = levels.iter().filter(|(_, it)| Some(it.id) != except);
+    let (plot, hit) = cast_among(from, to, f64::INFINITY, others, pose, shapes)?;
+    Some(pose(levels.get(plot)?).point_to_world(hit.point))
 }
 
 #[cfg(test)]
@@ -167,6 +184,16 @@ mod tests {
 
     #[test]
     fn the_eye_keeps_its_place_on_a_turning_deck() {
+        the_eye_keeps_its_place([0.0; 3]);
+    }
+
+    #[test]
+    fn who_sits_has_their_eye_above_the_seat_on_a_tilted_deck() {
+        the_eye_keeps_its_place([0.0, 1.62, 0.0]);
+    }
+
+    #[track_caller]
+    fn the_eye_keeps_its_place(above: Vec3) {
         let (last, now) = (turned(0.0, 0.0), turned(20.0, 3.0));
         let mut ship = SubLevel::new(SHIP, last, last, 0);
         let mut levels = SubLevels::default();
@@ -180,13 +207,13 @@ mod tests {
             levels.tick(50.0);
             let ship = levels.get(plot).unwrap();
             let place = [f64::from(PLOT) + 9.0, 2.6, f64::from(PLOT) - 4.0];
-            let before = ship.last_pose().point_to_world(place);
-            let after = ship.pose().point_to_world(place);
+            let before = add(ship.last_pose().point_to_world(place), above);
+            let after = add(ship.pose().point_to_world(place), above);
             for part in [0.0, 0.25, 0.5, 1.0] {
                 let straight = add(before, scale(sub(after, before), part));
-                let eye = add(straight, shift(ship, before, after, part));
+                let eye = add(straight, shift(ship, before, after, above, part));
                 let seen = ship.render_pose(part).point_to_local(eye);
-                assert!(length(sub(seen, place)) < 1e-6, "{seen:?}");
+                assert!(length(sub(seen, add(place, above))) < 1e-6, "{seen:?}");
             }
         }
     }
@@ -212,10 +239,17 @@ mod tests {
         let mut levels = SubLevels::default();
         levels.start(PlotCoord::new(0, 0).unwrap(), ship);
         let eye = pose.point_to_world([f64::from(PLOT) + 3.0, 4.5, f64::from(PLOT) + 0.5]);
-        let room = |way: Vec3| room_behind(eye, way, 4.0, &levels, 1.0, &Wall);
-        let wall = room([-1.0, 0.0, 0.0]);
+        let room = |way: Vec3, except| {
+            room_behind(eye, way, 4.0, |from, to| {
+                hit_sub_level(from, to, &levels, except, 1.0, &Wall)
+            })
+        };
+        let wall = room([-1.0, 0.0, 0.0], None);
         assert!((wall - 2.0).abs() < 0.01, "{wall}");
-        assert_eq!(room([1.0, 0.0, 0.0]), 4.0);
+        assert_eq!(room([1.0, 0.0, 0.0], None), 4.0);
+        // The view of a ship from outside goes through the ship itself, and stops at others.
+        assert_eq!(room([-1.0, 0.0, 0.0], Some(SHIP)), 4.0);
+        assert_eq!(room([-1.0, 0.0, 0.0], Some(Uuid(2))), wall);
     }
 
     #[test]

@@ -22,6 +22,7 @@ would visibly disagree with the server, such as collision tolerances and interpo
 | Drag on the velocity that a sub-level gave: 0.99, 0.7, 0.8, 0.6, 0.9; stops below 0.01 | `sable-core/src/walker.rs` | `mixin/entity/entity_sublevel_collision/LivingEntityMixin.java` |
 | Headroom: the box that must fit is 0.1 blocks narrower than the player | `sable-core/src/collision.rs` | `mixinhelpers/CanFallAtleastHelper.java` |
 | Sneaking: a motion over an edge gets shorter by 0.05 blocks at a time | `sable-core/src/collision.rs` | `mixin/entity/entity_sublevel_collision/PlayerMixin.java` |
+| Outside view: 1.75 halves of the sub-level's size away, up to 4 more, 0.725 of the way in a tick, 0.2 for one step of the wheel | `sable-core/src/seat.rs` | `mixin/camera/camera_zoom/CameraMixin.java`, `SableClientConfig.java` |
 | Plot grid: 128×128 plots, 128-chunk plots, origin index 10000 | `sable-core/src/plot.rs` | `api/sublevel/SubLevelContainer.java` |
 
 ## sable-companion

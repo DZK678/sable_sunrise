@@ -24,6 +24,7 @@ pub mod punch;
 pub mod raycast;
 pub mod rider;
 pub mod roofs;
+pub mod seat;
 pub mod session;
 pub mod signs;
 pub mod snapshot;

@@ -15,7 +15,8 @@ use crate::settings;
 use crate::udp::Udp;
 use log::Level;
 use mod_api::{
-    BlockShapeKind, BlockState, CameraEntity, ClientHost, CrosshairTarget, FogType, PlayerRef,
+    BlockShapeKind, BlockState, CameraEntity, CameraType, ClientHost, ClipBlock, ClipFluid,
+    ClipOutcome, CollisionContext, CrosshairTarget, EntityRef, FogType, PlayerRef,
     WorldDrawContext, WorldRenderView,
 };
 use sable_core::ambience::Puff;
@@ -28,8 +29,9 @@ use sable_core::punch::{Punch, punch};
 use sable_core::raycast::look_direction;
 use sable_core::rider;
 use sable_core::roofs::roofs;
+use sable_core::seat::{Outside, SeatView};
 use sable_core::sublevel::{SubLevel, SubLevels};
-use sable_core::vec3::{Vec3, add, scale};
+use sable_core::vec3::{Vec3, add, scale, sub};
 use sable_core::walker::{End, Walker};
 use sable_protocol::channel;
 use sable_protocol::{Clientbound, Serverbound};
@@ -51,6 +53,8 @@ pub struct Connection {
     entities: Entities,
     /// The plot of what the player sits on.
     seat: Option<PlotCoord>,
+    /// What the player sees from there.
+    pub view: SeatView,
     freeze: Freeze,
     /// The player's own movement among the sub-levels.
     pub walker: Walker,
@@ -282,43 +286,115 @@ impl Connection {
         pick::target(levels, dimension, host, eye, partial_tick, found).or(found)
     }
 
+    /// The sub-level that the player sits on.
+    fn sits_on(&self) -> Option<&SubLevel> {
+        self.levels.get(self.seat?)
+    }
+
     /// The sub-level that the player stands or sits on.
     fn ridden(&self) -> Option<&SubLevel> {
-        let seat = self.seat.and_then(|plot| self.levels.get(plot));
+        let seat = self.sits_on();
         seat.or_else(|| self.levels.by_id(self.walker.riding()?))
     }
 
     /// The player is about to tick. Moves what they sit on before the game puts them onto it.
     pub fn seat_player(&mut self, host: &mut dyn ClientHost, player: PlayerRef) {
         let vehicle = player.entity().vehicle(host);
+        let before = self.seat;
         self.seat = vehicle.and_then(|vehicle| {
             self.entities.update(&self.levels, &self.dimension, host);
             self.entities.plot_of(vehicle)
         });
-        let seat = self.seat.and_then(|plot| self.levels.get(plot));
-        places::set_seat(seat.map(|it| *it.pose()));
+        // After that, `look` does it in each frame.
+        if self.seat != before {
+            places::set_seat(self.sits_on().map(|it| *it.pose()));
+        }
     }
 
-    /// How much to add to the player's yaw in this frame, in degrees.
-    pub fn turn(&mut self, host: &dyn ClientHost, partial_tick: f64) -> f32 {
+    /// The yaw and pitch to give the player in this frame. `None` leaves them as they are.
+    pub fn look(&mut self, host: &dyn ClientHost, partial_tick: f64) -> Option<[f32; 2]> {
+        let look = host.local_player()?.entity().rotation(host)?;
+        let drawn = |it: &SubLevel| (it.id, it.render_pose(partial_tick));
+        let seat = self.sits_on().map(drawn);
+        if let Some((_, pose)) = seat {
+            // The look of this frame leaves with the next packets.
+            places::set_seat(Some(pose));
+        }
+        if self.view.outside().is_some() {
+            let behind = host.camera_type() == CameraType::ThirdPersonBack;
+            if seat.is_none() || !behind {
+                self.view.go_inside();
+            }
+            if seat.is_none() && behind {
+                host.set_camera_type(CameraType::FirstPerson);
+            }
+        }
         let wanted = settings::TURN_WITH_SUB_LEVELS.is_on(host);
-        let ridden = self.ridden().filter(|_| wanted);
-        let ridden = ridden.map(|it| (it.id, it.render_pose(partial_tick)));
-        self.turning.turn(ridden)
+        let stands = self.ridden().filter(|_| wanted && seat.is_none());
+        let stands = stands.map(drawn);
+        let turn = self.turning.turn(stands);
+        let follows = self.view.follows(wanted);
+        let seated = self.view.frame(seat.filter(|_| follows), look);
+        seated.or_else(|| (turn != 0.0).then(|| [look[0] + turn, look[1]]))
+    }
+
+    /// The player asks for the next camera. Returns the view from outside that is next. For `None`
+    /// the game goes on to its own next one.
+    pub fn next_view(&mut self, behind: bool) -> Option<Outside> {
+        let seated = self.sits_on().is_some();
+        self.view.cycle(behind, seated)
+    }
+
+    /// The yaw, pitch and roll of the camera in this frame. `None` if it does not tilt.
+    pub fn camera_angles(&self, host: &dyn ClientHost, partial_tick: f64) -> Option<[f32; 3]> {
+        viewer(host)?;
+        let pose = self.sits_on()?.render_pose(partial_tick);
+        self.view.angles(&pose)
+    }
+
+    /// Where the camera is in this frame, if the player sees their sub-level from outside.
+    pub fn camera_outside(&self, host: &dyn ClientHost, partial_tick: f64) -> Option<Vec3> {
+        self.view.outside()?;
+        let player = viewer(host)?;
+        let sub_level = self.sits_on()?;
+        let pose = sub_level.render_pose(partial_tick);
+        let look = match self.view.angles(&pose) {
+            Some([yaw, pitch, _]) => [yaw, pitch],
+            None => player.rotation(host)?,
+        };
+        let (middle, way) = (pose.position, scale(look_direction(look), -1.0));
+        let far = self.view.distance(sub_level.bounds?, partial_tick);
+        let level = host.level(&self.dimension)?;
+        let room = camera::room_behind(middle, way, far, |from, to| {
+            let context = CollisionContext::Entity(player);
+            let hit = level.clip(host, from, to, ClipBlock::Visual, ClipFluid::None, context);
+            match hit {
+                Ok(ClipOutcome::Hit(hit)) => Some(hit.location),
+                _ => None,
+            }
+        });
+        let kind = BlockShapeKind::Visual;
+        let shapes = LevelShapes { host, level, kind };
+        let (levels, except) = (&self.levels, Some(sub_level.id));
+        let room = camera::room_behind(middle, way, room, |from, to| {
+            camera::hit_sub_level(from, to, levels, except, partial_tick, &shapes)
+        });
+        Some(add(middle, scale(way, room)))
     }
 
     /// How far to move the player's eye in this frame. `None` if the camera is not theirs, or if
     /// they do not ride a sub-level.
     pub fn camera_shift(&self, host: &dyn ClientHost, partial_tick: f64) -> Option<Vec3> {
         let ridden = self.ridden()?;
-        let player = host.local_player()?.entity();
-        if host.camera_entity()? != player {
-            return None;
-        }
+        let player = viewer(host)?;
         let eye = [0.0, player.eye_height(host)?, 0.0];
         let before = add(player.previous_position(host)?, eye);
         let now = add(player.position(host)?, eye);
-        Some(camera::shift(ridden, before, now, partial_tick))
+        let seat = self
+            .sits_on()
+            .and_then(|_| player.vehicle(host)?.position(host));
+        let above = seat.map_or([0.0; 3], |seat| sub(now, seat));
+        Some(camera::shift(ridden, before, now, above, partial_tick))
     }
 
     /// How far behind the eye the camera can be, at most `most`.
@@ -344,7 +420,9 @@ impl Connection {
         let look = look_direction([yaw, entity.view_x_rot(partial_tick)]);
         let way = if mirrored { look } else { scale(look, -1.0) };
         let levels = &self.levels;
-        Some(camera::room_behind(eye, way, most, levels, part, &shapes))
+        Some(camera::room_behind(eye, way, most, |from, to| {
+            camera::hit_sub_level(from, to, levels, None, part, &shapes)
+        }))
     }
 
     /// Whether the player is held still.
@@ -397,6 +475,7 @@ impl Connection {
         self.entities.update(&self.levels, &self.dimension, host);
         self.blocks.update(&self.levels, &self.dimension, host);
         self.targets.cracks.tick();
+        self.view.tick();
         self.ticks = self.ticks.wrapping_add(1);
         if self.ticks.is_multiple_of(TRACE_INTERVAL) && trace_wanted() {
             for (plot, sub_level) in self.levels.iter() {
@@ -423,6 +502,12 @@ impl Connection {
             self.logged.insert(message);
         }
     }
+}
+
+/// The player, if the camera is theirs.
+fn viewer(host: &dyn ClientHost) -> Option<EntityRef> {
+    let player = host.local_player()?.entity();
+    (host.camera_entity()? == player).then_some(player)
 }
 
 /// Whether to log where every sub-level is, for the in-game checks in TODO.md.

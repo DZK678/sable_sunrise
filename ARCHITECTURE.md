@@ -72,6 +72,7 @@ All checked at the pinned commits. `SCG` is `crates/sunrise-client-gameplay/src/
 | Replace the crosshair target | `Hooks::client_pick` | `MV/hooks/client_pick.rs` |
 | Change the player's move and velocity | `Hooks::entity_move`, `living_travel_moved`, `player_tick_post` (D-23) | `MV/hooks/entity_move.rs`, `living_travel_moved.rs` |
 | Turn the player, move the camera (D-26) | `Hooks::render_frame_pre`, `ClientHost::set_local_rotation`, `Hooks::camera_position`, `camera_distance` | `MV/hooks/` |
+| Tilt the camera, add views to F5 (D-38) | `Hooks::player_turn`, `compute_camera_angles`, `camera_type_cycle`, `mouse_scrolling` | `MV/hooks/` |
 | Settings | `Registrar::register_setting` | `docs/modding/src/how-to/mod-settings.md` |
 | Hide or rewrite an outgoing packet | `Hooks::client_packet_send` with `Flow::Cancel`, then `send_packet` | `MV/hooks/client_packet.rs` |
 
@@ -124,7 +125,7 @@ Java paths are under `common/src/main/java/dev/ryanhcode/sable/`. Rust paths mar
 | `mixin/entity/entities_stick_sublevels/` (with `player/`, `packet_mixin/`) | Tracking and position rewrites | `player.rs`, `entities.rs` | M4 |
 | `mixin/entity/entities_turn_with_sub_levels/`, `mixin/entity/entity_rotations_and_riding/` | Turning and riding | `player.rs`, `entities.rs` | M4 |
 | `mixin/entity/entity_aabb_lookup/`, `mixin/entity/entity_leashing/`, `mixin/entity/entity_swimming/`, `mixin/entity/parrot/`, `mixin/climbing_sub_levels/`, `mixin/fluids_on_sub_levels/` | Smaller entity rules | `entities.rs` | M5 |
-| `mixin/camera/` and NeoForge `mixin/camera_rotation/` | Camera follows the sub-level | `camera.rs` | M5 |
+| `mixin/camera/` and NeoForge `mixin/camera_rotation/` | Camera follows the sub-level | *core* `camera.rs`, `seat.rs` | M5 |
 | `network/udp/`, `mixin/udp/`, `network/client/SableClientNetworkEventLoop` | UDP snapshots | *protocol* `udp.rs`, `udp.rs` | M5 |
 | `mixin/particle/`, `mixin/sublevel_sounds/`, `mixin/stop_rain/`, `mixin/water_occlusion/`, `mixin/sky_light_shadow/`, `mixin/dynamic_directional_shading/`, `mixin/conduit/` | Visual and sound parity | `effects.rs` | M5 |
 | `mixin/debug_render/`, `mixin/loaded_chunk_debug/` | Debug views | `debug.rs` | M5 |
