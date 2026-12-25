@@ -43,9 +43,9 @@ pub fn target(
 }
 
 /// The outlines of the blocks in the game's level.
-struct Outlines<'a> {
-    host: &'a dyn ClientHost,
-    level: LevelRef,
+pub struct Outlines<'a> {
+    pub host: &'a dyn ClientHost,
+    pub level: LevelRef,
 }
 
 impl Shapes for Outlines<'_> {

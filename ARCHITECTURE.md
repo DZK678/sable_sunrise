@@ -108,7 +108,7 @@ Java paths are under `common/src/main/java/dev/ryanhcode/sable/`. Rust paths mar
 | `mixin/sublevel_render/block_entity_render/`, NeoForge `mixin/block_entity_visible/` | Drawing block entities | `render/block_entities.rs` | M5 |
 | `sublevel/render/fancy/`, `sublevel/render/staging/` | Faster GPU path | not ported; Sunrise has its own | none |
 | `mixin/entity/entity_rendering/`, `mixin/entity/entity_rendering/shadows/` | Entities on sub-levels | `render/entities.rs` | M3 |
-| `mixin/block_decal_render/`, NeoForge `mixin/block_outline_render/` | Block outline and breaking overlay | `render/outline.rs` | M4 |
+| `mixin/block_decal_render/`, NeoForge `mixin/block_outline_render/` | Block outline and breaking overlay | *core* `outline.rs`, `cracks.rs`, `render/target.rs` | M4 |
 | `mixin/clip_overwrite/` | Raycasts through sub-levels | *core* `raycast.rs`, `pick.rs` | M4 |
 | `mixin/interaction_distance/` | Reach in plot space | `pick.rs`, `mixins/` | M4 |
 | `mixin/block_placement/` | Placement checks | *core* `collision.rs`, `pick.rs` | M4 |

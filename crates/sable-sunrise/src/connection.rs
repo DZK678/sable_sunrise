@@ -6,8 +6,10 @@ use crate::chunks;
 use crate::entities::Entities;
 use crate::pick;
 use crate::render::blocks::BlockRenderer;
+use crate::render::target::TargetRenderer;
 use mod_api::{ClientHost, CrosshairTarget, WorldDrawContext};
 use sable_core::freeze::{Freeze, Step};
+use sable_core::plot::PlotCoord;
 use sable_core::sublevel::SubLevels;
 use sable_protocol::Clientbound;
 use sable_protocol::channel;
@@ -25,6 +27,7 @@ pub struct Connection {
     /// The dimension the last chunk was in.
     dimension: String,
     blocks: BlockRenderer,
+    targets: TargetRenderer,
     entities: Entities,
     freeze: Freeze,
     logged: HashSet<String>,
@@ -59,6 +62,7 @@ impl Connection {
     /// Forgets every sub-level, because the dimension or the connection ends.
     pub fn forget_sub_levels(&mut self) {
         self.levels.clear();
+        self.targets = TargetRenderer::default();
         chunks::drop_all(self.levels.take_released());
     }
 
@@ -82,9 +86,43 @@ impl Connection {
         self.blocks = BlockRenderer::default();
     }
 
+    /// The game is about to outline a block. Returns whether it is in a sub-level, where this mod
+    /// draws the outline.
+    pub fn outline(&mut self, block: [i32; 3]) -> bool {
+        let in_sub_level = self.is_in_sub_level(block);
+        if in_sub_level {
+            self.targets.outline(block);
+        }
+        in_sub_level
+    }
+
+    /// The entity `breaker` has cracked a block this far.
+    pub fn cracked(&mut self, breaker: i32, block: [i32; 3], progress: i32) {
+        // A crack elsewhere takes the last one of this breaker away.
+        let progress = if self.is_in_sub_level(block) {
+            progress
+        } else {
+            -1
+        };
+        self.targets.cracks.set(breaker, block, progress);
+    }
+
+    fn is_in_sub_level(&self, [x, _, z]: [i32; 3]) -> bool {
+        let plot = PlotCoord::from_chunk(x >> 4, z >> 4);
+        plot.is_some_and(|plot| self.levels.get(plot).is_some())
+    }
+
     /// Draws every sub-level.
-    pub fn draw(&self, partial_tick: f64, draw: &mut dyn WorldDrawContext) {
-        self.blocks.draw(&self.levels, partial_tick, draw);
+    pub fn draw(
+        &mut self,
+        host: &dyn ClientHost,
+        partial_tick: f64,
+        draw: &mut dyn WorldDrawContext,
+    ) {
+        let (levels, dimension) = (&self.levels, &self.dimension);
+        self.blocks.draw(levels, partial_tick, draw);
+        self.targets
+            .draw(levels, dimension, host, partial_tick, draw);
     }
 
     /// What the crosshair points at, if the game has `found` this without sub-levels.
@@ -114,6 +152,7 @@ impl Connection {
         self.levels.tick(ms_per_tick);
         self.entities.update(&self.levels, &self.dimension, host);
         self.blocks.update(&self.levels, &self.dimension, host);
+        self.targets.cracks.tick();
         self.ticks = self.ticks.wrapping_add(1);
         if self.ticks.is_multiple_of(TRACE_INTERVAL) && trace_wanted() {
             for (plot, sub_level) in self.levels.iter() {

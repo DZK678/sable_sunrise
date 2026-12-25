@@ -169,3 +169,14 @@ between a block and an entity, are then right without any patch.
 
 - Sunrise sends the point in Use Item On relative to the block, which is wrong for such a target. M4-03 corrects the packet.
 - The outline and the breaking overlay are drawn at the block, so in the plot. M4-04 draws them on the sub-level.
+
+### D-22: This mod draws the outline and the cracks of blocks in sub-levels
+
+Sunrise draws both at the block, which is in the plot, and none of the functions that do so take a useful mixin.
+
+- **When:** `block_highlight` comes after all of the game's own checks, such as a hidden HUD or adventure mode. This mod cancels it for
+  a block of a sub-level and draws the outline itself. `client_break_progress` tells about every crack.
+- **Outline:** the lines follow the outer edges of the block's outline shape. They stay 2.5 pixels wide and 40% black, so they do not
+  follow the High Contrast Block Outline setting or grow on very wide screens.
+- **Cracks:** they are drawn on the outline shape, not on the model, so they can be a little off on a block such as a flower. Each of
+  the ten stages has an optional render pipeline with the game's own texture and blending.
