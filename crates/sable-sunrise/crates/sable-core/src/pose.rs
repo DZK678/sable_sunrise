@@ -1,6 +1,9 @@
 //! The six-degrees-of-freedom pose of a sub-level.
 //!
-//! Only the data is here; the transforms are the M2 pose tasks in `TODO.md`.
+//! The reference is `sable-companion` (MIT),
+//! `common/src/main/java/dev/ryanhcode/sable/companion/math/Pose3dc.java`.
+
+use crate::vec3::{Vec3, add, cross, scale, sub};
 
 /// Places a sub-level's plot-space blocks in the world.
 ///
@@ -9,11 +12,12 @@
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Pose {
     /// World position of `rotation_point`, in blocks.
-    pub position: [f64; 3],
-    /// Unit quaternion as `[x, y, z, w]`.
+    pub position: Vec3,
+    /// Quaternion as `[x, y, z, w]`. It must not be zero. Its length is divided out, because it
+    /// arrives as four `f32` and is never exactly one.
     pub orientation: [f64; 4],
     /// The plot-space point the sub-level turns about, in blocks.
-    pub rotation_point: [f64; 3],
+    pub rotation_point: Vec3,
 }
 
 impl Pose {
@@ -23,4 +27,124 @@ impl Pose {
         orientation: [0.0, 0.0, 0.0, 1.0],
         rotation_point: [0.0; 3],
     };
+
+    /// Where a plot-space point is in the world.
+    pub fn point_to_world(&self, local: Vec3) -> Vec3 {
+        // The subtraction comes first, so what gets turned is small and keeps its precision.
+        let offset = sub(local, self.rotation_point);
+        add(self.direction_to_world(offset), self.position)
+    }
+
+    /// The plot-space point that is at this place in the world.
+    pub fn point_to_local(&self, world: Vec3) -> Vec3 {
+        let offset = sub(world, self.position);
+        add(self.direction_to_local(offset), self.rotation_point)
+    }
+
+    /// Turns a plot-space direction, velocity or normal into the world. Its length stays the same.
+    pub fn direction_to_world(&self, local: Vec3) -> Vec3 {
+        rotate(self.orientation, local)
+    }
+
+    /// Turns a world direction, velocity or normal into plot space. Its length stays the same.
+    pub fn direction_to_local(&self, world: Vec3) -> Vec3 {
+        let [x, y, z, w] = self.orientation;
+        rotate([-x, -y, -z, w], world)
+    }
+}
+
+/// `q * v * q⁻¹`, for a quaternion of any length but zero.
+fn rotate([x, y, z, w]: [f64; 4], v: Vec3) -> Vec3 {
+    let axis = [x, y, z];
+    let turn = cross(axis, v);
+    let both = add(scale(turn, w), cross(axis, turn));
+    add(v, scale(both, 2.0 / (x * x + y * y + z * z + w * w)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::f64::consts::FRAC_1_SQRT_2 as ROOT_HALF;
+
+    const QUARTER_X: [f64; 4] = [ROOT_HALF, 0.0, 0.0, ROOT_HALF];
+    const QUARTER_Y: [f64; 4] = [0.0, ROOT_HALF, 0.0, ROOT_HALF];
+    const QUARTER_Z: [f64; 4] = [0.0, 0.0, ROOT_HALF, ROOT_HALF];
+
+    fn turned(orientation: [f64; 4]) -> Pose {
+        Pose {
+            orientation,
+            ..Pose::IDENTITY
+        }
+    }
+
+    #[track_caller]
+    fn assert_near(actual: Vec3, expected: Vec3, tolerance: f64) {
+        let near = actual
+            .iter()
+            .zip(expected)
+            .all(|(a, e)| (a - e).abs() <= tolerance);
+        assert!(near, "{actual:?} is not {expected:?}");
+    }
+
+    #[test]
+    fn the_identity_moves_nothing() {
+        let point = [20_480_000.5, -64.0, 20_480_015.25];
+        assert_eq!(Pose::IDENTITY.point_to_world(point), point);
+        assert_eq!(Pose::IDENTITY.point_to_local(point), point);
+        assert_eq!(Pose::IDENTITY.direction_to_world(point), point);
+        assert_eq!(Pose::IDENTITY.direction_to_local(point), point);
+    }
+
+    /// Right-handed: about x, y goes to z; about y, z goes to x; about z, x goes to y.
+    #[test]
+    fn a_quarter_turn_on_each_axis() {
+        let v = [1.0, 2.0, 3.0];
+        for (orientation, expected) in [
+            (QUARTER_X, [1.0, -3.0, 2.0]),
+            (QUARTER_Y, [3.0, 2.0, -1.0]),
+            (QUARTER_Z, [-2.0, 1.0, 3.0]),
+        ] {
+            let pose = turned(orientation);
+            assert_near(pose.direction_to_world(v), expected, 1e-12);
+            assert_near(pose.direction_to_local(expected), v, 1e-12);
+            assert_near(pose.point_to_world(v), expected, 1e-12);
+        }
+    }
+
+    #[test]
+    fn the_rotation_point_goes_to_the_position_and_the_rest_turns_about_it() {
+        let pose = Pose {
+            position: [100.0, 64.0, -20.0],
+            orientation: QUARTER_Y,
+            rotation_point: [20_480_008.0, 128.0, 20_480_008.0],
+        };
+        assert_near(pose.point_to_world(pose.rotation_point), pose.position, 0.0);
+        // Two blocks along x and one up from the rotation point: x turns to -z.
+        let local = [20_480_010.0, 129.0, 20_480_008.0];
+        assert_near(pose.point_to_world(local), [100.0, 65.0, -22.0], 1e-9);
+        assert_near(pose.point_to_local([100.0, 65.0, -22.0]), local, 1e-8);
+    }
+
+    #[test]
+    fn a_round_trip_at_plot_coordinates_keeps_the_point() {
+        let pose = Pose {
+            position: [-1234.567, 71.03, 9876.54],
+            orientation: [0.1, -0.5, 0.3, 0.8],
+            rotation_point: [20_480_064.37, 127.9, 22_577_151.12],
+        };
+        let local = [20_480_001.25, 319.0, 22_577_100.875];
+        let back = pose.point_to_local(pose.point_to_world(local));
+        assert_near(back, local, 1e-6);
+    }
+
+    #[test]
+    fn the_length_of_the_quaternion_does_not_matter() {
+        let v = [1.0, 2.0, 3.0];
+        let exact = [0.1, -0.5, 0.3, 0.8];
+        let longer = exact.map(|part| part * 1.0001);
+        let expected = turned(exact).direction_to_world(v);
+        assert_near(turned(longer).direction_to_world(v), expected, 1e-12);
+        let length = |v: Vec3| v.iter().map(|axis| axis * axis).sum::<f64>();
+        assert!((length(expected) - length(v)).abs() < 1e-12);
+    }
 }
