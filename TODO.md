@@ -19,9 +19,9 @@ Take the first `[ ]` task whose dependencies are done. AGENTS.md has the workflo
 - [x] **M1-01 Register all channels.** `Mod::default` registers every `channel::ALL` entry through `bridge::channel_spec`, once per
   process, with a handler that returns `PayloadAction::PassThrough` (D-11). *Accept:* no channel is registered twice or
   as optional. *Check:* Sunrise. *In game:* I-01.
-- [ ] **M1-02 Session lifetime.** Needs M1-01. `register_session_hooks` starts and drops this mod's state; the callbacks run on the
-  proxy thread, so they only hand a message to the game thread. *Accept:* state from one server is never visible on the next; the
-  hand-over is a type in `sable-core` with a test for connect, disconnect and reconnect. *Check:* Core, Sunrise.
+- [x] **M1-02 Session lifetime.** Needs M1-01. Sunrise's login and logout hooks start and drop this mod's state (D-16). *Accept:* state from
+  one server is never visible on the next; the holder is a type in `sable-core` with a test for connect, disconnect and
+  reconnect. *Check:* Core, Sunrise.
 - [x] **M1-03 Receive payloads in order.** Needs M1-01. `Hooks::client_packet` picks out `sable:*` payloads and passes the bytes to one
   function. An unknown `sable:` channel is logged once. *Accept:* the lookup from a channel name to a `Channel` is in
   `sable-protocol`, tested with every entry and with an unknown name. *Check:* Core, Sunrise. *In game:* I-02 (settles D-11).
