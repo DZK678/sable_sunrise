@@ -20,7 +20,8 @@ static ROOFS: Mutex<BTreeMap<Column, i32>> = Mutex::new(BTreeMap::new());
 // Where the crosshair was. The thread of the network reads it.
 static PICKED: Mutex<Picked> = Mutex::new(Picked::new());
 
-// The pose of the sub-level that the player sits on. The thread of the network reads it.
+// The pose of the sub-level that the player sits on, as it was last drawn. The thread of the
+// network reads it.
 static SEAT: Mutex<Option<Pose>> = Mutex::new(None);
 
 fn places() -> MutexGuard<'static, BTreeMap<PlotCoord, Pose>> {

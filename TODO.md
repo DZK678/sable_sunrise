@@ -134,8 +134,8 @@ Codec tasks follow `tests/golden/clientbound.rs`: a vector worked out from the J
   hull" to other mods (D-29). *Check:* Sunrise.
 - [x] **M5-07 Gizmo and debug views.** Needs M2-06, M2-07 (D-30). *Check:* Core, Sunrise. *In game:* I-12.
 - [BLOCKED] **M5-08 Other mods' blocks** (B-05). Fallback appearance for unknown blocks, then stubs for Create and Aeronautics. *Check:* Sunrise.
-- [ ] **M5-09 The view from a seat.** Needs M5-02. The view tilts with the sub-level, and Sable's two camera types show it from outside, as in
-  `mixin/camera/`. *Accept:* the angles are tested in `sable-core`. *Check:* Core, Sunrise. *In game:* I-15.
+- [x] **M5-09 The view from a seat.** Needs M5-02. The view tilts with the sub-level, and Sable's two camera types show it from outside, as in
+  `mixin/camera/` (D-38). *Accept:* the angles are tested in `sable-core`. *Check:* Core, Sunrise. *In game:* I-16.
 
 ## In-game checks
 
@@ -160,3 +160,4 @@ look for. The maintainer records the date and result.
 | I-13 | Stand near torches, a lit furnace and a campfire on a moving sub-level | Flames and smoke start at those blocks, as often as on the ground | |
 | I-14 | Put signs on a moving sub-level: standing, on a wall, hanging, and one with glowing text | The text is on the board on both sides, turns with it, and changes within a second when edited | |
 | I-15 | Ride a minecart on a moving, turning sub-level, use a bucket from it, then get off | The player stays in the cart, the bucket works on the block aimed at, and getting off ends beside the cart | |
+| I-16 | Sit in a minecart on a sub-level that turns and tilts. Look around, also straight down. Then press F5 four times, and turn the mouse wheel in the two outside views | The view stays on the same place of the deck and tilts with it; the mouse moves it straight. After the view from behind come one from outside that turns with the sub-level and one that does not, then the one from the front. The wheel changes the distance. Getting off ends an outside view | |

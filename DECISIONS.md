@@ -255,7 +255,7 @@ payload, and both go into the same buffers, which sort by tick. So it does not m
 - `camera_position` moves the eye onto the bend that a turning sub-level carries it along. The game would move it in a straight line. The
   crosshair starts at the same place.
 - `camera_distance` keeps the third-person camera from going through sub-levels.
-- Sable's own camera types, and the view that tilts with the sub-level, are only for players in a seat. They wait for M5-09.
+- Sable's own camera types, and the view that tilts with the sub-level, are only for players in a seat (D-38).
 
 ### D-27: Sounds and particles start in the world, and stay there
 
@@ -374,3 +374,27 @@ that follows the sub-level (D-26) work as for a player who stands. The bridge's 
 
 Entities of a plot are in the world on the client (D-20), so the game's own crosshair finds them, and an attack only names the entity. The
 point in Interact At is measured along the axes of the world. On a tilted sub-level it can name the wrong part of an armor stand.
+
+### D-38: Who sits looks at the deck, and the game gets the same look in the world
+
+In Java the yaw and pitch of a seated player are those on the deck, and the camera is turned by the sub-level on top. `sable-core/src/seat.rs`
+keeps that look, and gives the player the one in the world that means the same in each frame. So the crosshair and the filter of D-36 work as
+before, and the server gets the same look for as long as the mouse is still. This supersedes what D-36 says about that.
+
+- `player_turn` changes the turn of the mouse, so that it goes along the deck. In the world, the view would stop at the point right below.
+- `compute_camera_angles` adds the roll. It is worked out for the way that Sunrise turns its camera (`rotation_with_roll` in
+  `crates/sunrise-level/src/camera_math.rs`).
+- The filter uses the pose that the last frame was drawn with, because the look in the world belongs to that.
+- The eye is above the seat on the deck, not in the world. Java moves the whole player so (`EntityRidingSubLevelVehicleHelper.java`). Here
+  only the camera and the crosshair move, and the player is drawn upright (B-10).
+- Sunrise has a fixed list of three cameras. The two views from outside are its view from behind, moved by `camera_position`. F5 brings them
+  after that one, as in Java.
+
+Differences from Java:
+
+- With the setting `turn_with_sub_levels` off, the view from a seat does not turn or tilt. The setting has no effect on the views from outside.
+- In the view from outside that stays level, Java's server still turns the look by the sub-level. Here the server gets the way that the player
+  looks.
+- Sub-levels that hang on the one the player sits on are in the way of the view from outside. Java finds such links through block entities
+  (`getConnectedChain` in `SubLevelHelper.java`), which this mod does not read.
+- The view from a bed on a sub-level does not tilt.

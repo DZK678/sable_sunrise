@@ -21,19 +21,22 @@ mod udp;
 use connection::Connection;
 use mod_api::{
     BlockHighlightEvent, CameraDistanceEvent, CameraPositionEvent, CameraSubmersionEvent,
-    ClientBlockChangedEvent, ClientBreakProgressEvent, ClientChunkLoadEvent, ClientHost,
-    ClientLevelLoadEvent, ClientPacketEvent, ClientParticleAddEvent, ClientPickEvent,
-    ClientPlayerLoggingInEvent, ClientPlayerLoggingOutEvent, ClientReloadHost,
-    ClientResourcesReloadedEvent, ClientTickPostEvent, ClientTickPreEvent, DebugEntry, DebugGroup,
+    CameraType, CameraTypeCycleEvent, ClientBlockChangedEvent, ClientBreakProgressEvent,
+    ClientChunkLoadEvent, ClientHost, ClientLevelLoadEvent, ClientPacketEvent,
+    ClientParticleAddEvent, ClientPickEvent, ClientPlayerLoggingInEvent,
+    ClientPlayerLoggingOutEvent, ClientReloadHost, ClientResourcesReloadedEvent,
+    ClientTickPostEvent, ClientTickPreEvent, ComputeCameraAnglesEvent, DebugEntry, DebugGroup,
     EntityMoveEvent, Flow, FogType, Hooks, HostSide, InteractionAttempt, InteractionKey,
-    InteractionKeyMappingTriggeredEvent, LivingTravelMovedEvent, LoopContext, LoopSide, MoveCause,
-    MovementInput, MovementInputUpdateEvent, PlaySoundEvent, PlayerStaysOnGroundSurfaceEvent,
-    PlayerTickPostEvent, PlayerTickPreEvent, RegisterDebugEntriesEvent,
-    RegisterDebugRenderersEvent, RegisterRenderPipelinesEvent, Registrar, RegistrationContext,
-    RenderFramePreEvent, ScreenMouseButtonPressedPostEvent, ScreenMouseButtonReleasedPostEvent,
-    StandaloneModelsEvent, SubmitCustomGeometryEvent, TickWeatherEffectsEvent,
+    InteractionKeyMappingTriggeredEvent, LivingTravelMovedEvent, LoopContext, LoopSide,
+    MouseScrollingEvent, MoveCause, MovementInput, MovementInputUpdateEvent, PlaySoundEvent,
+    PlayerStaysOnGroundSurfaceEvent, PlayerTickPostEvent, PlayerTickPreEvent, PlayerTurnEvent,
+    RegisterDebugEntriesEvent, RegisterDebugRenderersEvent, RegisterRenderPipelinesEvent,
+    Registrar, RegistrationContext, RenderFramePreEvent, ScreenMouseButtonPressedPostEvent,
+    ScreenMouseButtonReleasedPostEvent, StandaloneModelsEvent, SubmitCustomGeometryEvent, Text,
+    TickWeatherEffectsEvent,
 };
 use sable_core::freeze::Step;
+use sable_core::seat::Outside;
 use sable_core::session::Session;
 use sable_core::vec3::add;
 use sable_core::walker::{Headroom, Walker};
@@ -394,25 +397,68 @@ impl Hooks for Mod {
 
     fn render_frame_pre(&self, host: &mut dyn ClientHost, event: &mut RenderFramePreEvent) {
         let partial_tick = f64::from(event.world_partial_tick);
-        let turn = self.session().state().map(|it| it.turn(host, partial_tick));
-        let Some(turn) = turn.filter(|turn| *turn != 0.0) else {
-            return;
-        };
-        let player = host.local_player();
-        if let Some([yaw, pitch]) = player.and_then(|player| player.entity().rotation(host)) {
+        let look = self
+            .session()
+            .state()
+            .and_then(|it| it.look(host, partial_tick));
+        if let Some([yaw, pitch]) = look {
             // It fails only outside a world.
-            let _ = host.set_local_rotation(yaw + turn, pitch);
+            let _ = host.set_local_rotation(yaw, pitch);
         }
+    }
+
+    // The mouse turns the player in the world. Who sits on a tilted deck turns on that.
+    fn player_turn(&self, _: &dyn ClientHost, event: &mut PlayerTurnEvent) {
+        if let Some(connection) = self.session().state() {
+            [event.x, event.y] = connection.view.turn([event.x, event.y]);
+        }
+    }
+
+    fn compute_camera_angles(&self, host: &dyn ClientHost, event: &mut ComputeCameraAnglesEvent) {
+        let partial_tick = f64::from(event.partial);
+        if let Some(connection) = self.session().state()
+            && let Some(angles) = connection.camera_angles(host, partial_tick)
+        {
+            [event.yaw, event.pitch, event.roll] = angles;
+        }
+    }
+
+    // Java puts its two cameras between the one behind the player and the one in front.
+    fn camera_type_cycle(&self, host: &mut dyn ClientHost, event: &mut CameraTypeCycleEvent<'_>) {
+        let behind = event.previous == CameraType::ThirdPersonBack;
+        let outside = self.session().state().and_then(|it| it.next_view(behind));
+        let line = match outside {
+            None => return,
+            Some(Outside::Turning) => "camera.sable_sunrise.turning",
+            Some(Outside::Level) => "camera.sable_sunrise.level",
+        };
+        *event.next = CameraType::ThirdPersonBack;
+        // The camera changes without the line too.
+        let _ = host.set_overlay_message(Text::translate(line, Vec::new()), false);
+    }
+
+    fn mouse_scrolling(&self, _: &mut dyn ClientHost, event: &mut MouseScrollingEvent) -> Flow {
+        if let Some(connection) = self.session().state()
+            && connection.view.outside().is_some()
+        {
+            // The hotbar takes sideways steps too.
+            let [sideways, up] = event.accumulated;
+            let steps = if up == 0 { -sideways } else { up };
+            connection.view.scroll(steps);
+            return Flow::Cancel;
+        }
+        Flow::Continue
     }
 
     fn camera_position(&self, host: &dyn ClientHost, event: &mut CameraPositionEvent<'_>) {
         let partial_tick = f64::from(event.partial);
-        let shift = self
-            .session()
-            .state()
-            .and_then(|it| it.camera_shift(host, partial_tick));
-        if let Some(shift) = shift {
-            let place = add(event.position.coordinates(), shift);
+        let place = self.session().state().and_then(|it| {
+            it.camera_outside(host, partial_tick).or_else(|| {
+                let shift = it.camera_shift(host, partial_tick)?;
+                Some(add(event.position.coordinates(), shift))
+            })
+        });
+        if let Some(place) = place {
             event.position.set(place.map(Some));
         }
     }

@@ -149,7 +149,19 @@ pub fn cast_sub_levels(
     pose: impl Fn(&SubLevel) -> Pose,
     shapes: &impl Shapes,
 ) -> Option<(PlotCoord, Hit)> {
-    let hits = levels.iter().filter_map(|(plot, sub_level)| {
+    cast_among(from, to, limit, levels.iter(), pose, shapes)
+}
+
+/// The same as `cast_sub_levels`, for some of the sub-levels only.
+pub fn cast_among<'a>(
+    from: Vec3,
+    to: Vec3,
+    limit: f64,
+    levels: impl Iterator<Item = (PlotCoord, &'a SubLevel)>,
+    pose: impl Fn(&SubLevel) -> Pose,
+    shapes: &impl Shapes,
+) -> Option<(PlotCoord, Hit)> {
+    let hits = levels.filter_map(|(plot, sub_level)| {
         let pose = pose(sub_level);
         let (from, to) = (pose.point_to_local(from), pose.point_to_local(to));
         // Most sub-levels are far from the ray.
