@@ -46,7 +46,7 @@ Codec tasks follow `tests/golden/clientbound.rs`: a vector worked out from the J
   UTF-8, a string over the limit, NaN and infinity in a pose refused, and a plot outside the grid. *Check:* Core.
 - [x] **M2-04 Lifecycle codecs.** Needs M2-03. `start_tracking`, `finalize`, `stop_tracking`, `change_bounds`, `stop_moving`, `change_name`,
   `recently_split`, `freeze_player`. *Accept:* golden vectors, with and without a name. *Check:* Core.
-- [ ] **M2-05 Snapshot codec.** Needs M2-03. *Accept:* golden vectors with 0, 1 and 2 entries; a count larger than the bytes left is an error
+- [x] **M2-05 Snapshot codec.** Needs M2-03. *Accept:* golden vectors with 0, 1 and 2 entries; a count larger than the bytes left is an error
   before anything is allocated. *Check:* Core.
 - [ ] **M2-06 Serverbound writers.** Needs M2-03. `punch_sub_level` and `gizmo_move_sub_level`. *Accept:* the bytes written equal the golden
   vectors, with negative block coordinates. *Check:* Core.

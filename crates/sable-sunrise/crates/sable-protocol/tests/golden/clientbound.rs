@@ -1,8 +1,11 @@
 //! Payloads from the server. Java paths are under `network/packets/`.
 
 use crate::wire_types::{BOUNDS_BYTES, PLOT_BYTES, POSE, POSE_BYTES, bounds, plot};
+use sable_core::plot::PlotCoord;
 use sable_protocol::channel::{self, Channel};
-use sable_protocol::packet::{Clientbound, RecentlySplit, SnapshotInfo, StartTracking};
+use sable_protocol::packet::{
+    Clientbound, RecentlySplit, Snapshot, SnapshotEntry, SnapshotInfo, StartTracking,
+};
 use sable_protocol::{DecodeError, Uuid};
 
 /// `writeUUID`: the most significant half, then the least significant.
@@ -129,6 +132,63 @@ fn freeze_player() {
         &[&ID_BYTES[..], &POSE_BYTES[..24]].concat(),
         Clientbound::FreezePlayer(ID, POSE.position),
     );
+}
+
+/// `ClientboundSableSnapshotDualPacket.encode`: writeInt, writeVarInt, then each entry.
+#[test]
+fn snapshot() {
+    const TICK: [u8; 4] = [0x00, 0x01, 0xe2, 0x40]; // 123456
+    const VELOCITIES: [u8; 24] = [
+        0x3f, 0x80, 0x00, 0x00, // linear x = 1
+        0x00, 0x00, 0x00, 0x00, // linear y = 0
+        0xc0, 0x00, 0x00, 0x00, // linear z = -2
+        0x00, 0x00, 0x00, 0x00, // angular x = 0
+        0x3f, 0x00, 0x00, 0x00, // angular y = 0.5
+        0x00, 0x00, 0x00, 0x00, // angular z = 0
+    ];
+    let first = SnapshotEntry {
+        plot: plot(),
+        pose: POSE,
+        linear_velocity: [1.0, 0.0, -2.0],
+        angular_velocity: [0.0, 0.5, 0.0],
+    };
+    // The second entry is in plot (0, 0), so entries are not read from the same place twice.
+    let second = SnapshotEntry {
+        plot: PlotCoord::new(0, 0).unwrap(),
+        ..first
+    };
+    let first_bytes = [&PLOT_BYTES[..], &POSE_BYTES, &VELOCITIES].concat();
+    let second_bytes = [&[0; 8][..], &POSE_BYTES, &VELOCITIES].concat();
+
+    for (bytes, entries) in [
+        (vec![0], vec![]),
+        ([&[1][..], &first_bytes].concat(), vec![first]),
+        (
+            [&[2][..], &first_bytes, &second_bytes].concat(),
+            vec![first, second],
+        ),
+    ] {
+        let payload = [&TICK[..], &bytes].concat();
+        let game_tick = 123_456;
+        let expected = Clientbound::Snapshot(Snapshot { game_tick, entries });
+        let decoded = Clientbound::decode(channel::SNAPSHOT, &payload);
+        assert_eq!(decoded, Ok(Some(expected)));
+        for end in 0..payload.len() {
+            assert!(Clientbound::decode(channel::SNAPSHOT, &payload[..end]).is_err());
+        }
+        let longer = [&payload[..], &[0]].concat();
+        let trailing = Err(DecodeError::TrailingBytes(1));
+        assert_eq!(Clientbound::decode(channel::SNAPSHOT, &longer), trailing);
+    }
+}
+
+#[test]
+fn a_snapshot_that_claims_too_many_entries_is_refused_at_the_count() {
+    // The largest int, with one entry's worth of bytes after it.
+    let mut payload = vec![0, 0, 0, 0, 0xff, 0xff, 0xff, 0xff, 0x07];
+    payload.extend([0; 96]);
+    let refused = Err(DecodeError::BadLength(i32::MAX));
+    assert_eq!(Clientbound::decode(channel::SNAPSHOT, &payload), refused);
 }
 
 /// `ClientboundSableSnapshotInfoDualPacket.encode`: writeInt, writeInt, writeBoolean.

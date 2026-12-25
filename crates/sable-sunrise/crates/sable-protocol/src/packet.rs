@@ -24,6 +24,8 @@ pub enum Clientbound {
     RecentlySplit(RecentlySplit),
     /// Hold the player at a plot-space position until the sub-level is ready.
     FreezePlayer(Uuid, [f64; 3]),
+    /// The poses of moving sub-levels at one tick.
+    Snapshot(Snapshot),
     /// The clock for snapshots.
     SnapshotInfo(SnapshotInfo),
     /// An invitation to send this token back over UDP. Ignoring it keeps the connection on TCP
@@ -63,6 +65,33 @@ pub struct RecentlySplit {
     pub pose: Pose,
 }
 
+/// `ClientboundSableSnapshotDualPacket.java`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Snapshot {
+    /// The server's interpolation tick.
+    pub game_tick: i32,
+    /// The sub-levels that moved.
+    pub entries: Vec<SnapshotEntry>,
+}
+
+/// One sub-level in a [`Snapshot`].
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct SnapshotEntry {
+    /// The plot the sub-level's blocks are in.
+    pub plot: PlotCoord,
+    /// Its pose at the snapshot's tick.
+    pub pose: Pose,
+    /// Metres a second, in the world.
+    pub linear_velocity: [f32; 3],
+    /// Radians a second, in the world.
+    pub angular_velocity: [f32; 3],
+}
+
+impl SnapshotEntry {
+    /// `Plot`, `Pose3d` and two `Vector3f`.
+    const BYTES: usize = 8 + 64 + 12 + 12;
+}
+
 /// `ClientboundSableSnapshotInfoDualPacket.java`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SnapshotInfo {
@@ -99,6 +128,7 @@ impl Clientbound {
                     pose: reader.pose()?,
                 }),
                 channel::FREEZE_PLAYER => Self::FreezePlayer(reader.uuid()?, reader.vector3d()?),
+                channel::SNAPSHOT => Self::Snapshot(snapshot(reader)?),
                 channel::SNAPSHOT_INFO => Self::SnapshotInfo(SnapshotInfo {
                     ms_since_last: reader.i32()?,
                     game_tick: reader.i32()?,
@@ -117,4 +147,19 @@ impl Clientbound {
 
 fn name(reader: &mut Reader<'_>) -> Result<Option<String>, DecodeError> {
     reader.optional(|reader| reader.utf(DEFAULT_UTF_LIMIT))
+}
+
+fn snapshot(reader: &mut Reader<'_>) -> Result<Snapshot, DecodeError> {
+    let game_tick = reader.i32()?;
+    let length = reader.list_length(SnapshotEntry::BYTES)?;
+    let mut entries = Vec::with_capacity(length);
+    for _ in 0..length {
+        entries.push(SnapshotEntry {
+            plot: reader.plot()?,
+            pose: reader.pose()?,
+            linear_velocity: reader.vector3f()?,
+            angular_velocity: reader.vector3f()?,
+        });
+    }
+    Ok(Snapshot { game_tick, entries })
 }
