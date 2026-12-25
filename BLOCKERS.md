@@ -5,16 +5,17 @@ Bridge paths are in `sunrise-neoforge-bridge` at `636848e`; Sunrise paths are at
 
 | ID | Where | Gap | Blocks | Upstream |
 |---|---|---|---|---|
-| [B-01](#b-01) | Bridge | Drops the sub-level flag on entity moves | M4-09 | not sent |
-| [B-02](#b-02) | Bridge | Attack, interact and swing are dropped | M4-10 | not sent |
-| [B-03](#b-03) | Bridge | Sneaking is dropped | M4-11 | not sent |
-| [B-04](#b-04) | Bridge | Section count is always 24 | plots in other dimensions | not sent |
+| [B-01](#b-01) | Bridge | Drops the sub-level flag on entity moves | M4-09 | [PR 17](https://github.com/horizon-rust-mod-rewrites/sunrise-neoforge-bridge/pull/17) |
+| [B-02](#b-02) | Bridge | Attack, interact and swing are dropped | M4-10 | [PR 15](https://github.com/horizon-rust-mod-rewrites/sunrise-neoforge-bridge/pull/15) |
+| [B-03](#b-03) | Bridge | Sneaking is dropped | M4-11 | [PR 15](https://github.com/horizon-rust-mod-rewrites/sunrise-neoforge-bridge/pull/15) |
+| [B-04](#b-04) | Bridge | Section count is always 24 | plots in dimensions higher than that | [PR 16](https://github.com/horizon-rust-mod-rewrites/sunrise-neoforge-bridge/pull/16) |
 | [B-05](#b-05) | Bridge | Modded block states have no name | M5-08 | not sent |
 | [B-06](#b-06) | Bridge | Other players, metadata, passengers and block entities are dropped | M5-02, M5-04 | not sent |
-| [B-07](#b-07) | Bridge | One packet it cannot translate ends the session | robustness | not sent |
+| [B-07](#b-07) | Bridge | One packet it cannot translate ends the session | robustness | [PR 13](https://github.com/horizon-rust-mod-rewrites/sunrise-neoforge-bridge/pull/13) |
 | [B-08](#b-08) | Sunrise | No terrain meshing at a moving pose | nothing yet | none; see M3-07 |
 | [B-09](#b-09) | Sunrise | A mod's crosshair target is refused past reach | nothing; solved by D-21 | none |
 | [B-10](#b-10) | Sunrise | A mod cannot move an item frame or painting, or turn an entity as it is drawn | M3-09 | proposal written, not sent |
+| [B-11](#b-11) | Bridge | An addon cannot change an outgoing vanilla packet | M4-03 | [PR 17](https://github.com/horizon-rust-mod-rewrites/sunrise-neoforge-bridge/pull/17) |
 
 ## B-01
 
@@ -41,9 +42,9 @@ sub-level (`sublevel/entity_collision/SubLevelEntityCollision.java:525`).
 
 ## B-04
 
-**Chunks in dimensions that are not 24 sections high fail to decode.** `section_count` is set to 24 in `src/translate/mod.rs:157` and
-used for every chunk in `play.rs`. The overworld is 24, the nether and end are 16. Plot chunks have the height of the
-dimension they are in. Test in the overworld until this is fixed.
+**Chunks in dimensions higher than 24 sections are cut off.** `translate_chunk_sections` in `src/translate/play.rs` stops after
+`section_count` sections, which is always 24. Lower dimensions work, because it also stops at the end of the data. The overworld is 24
+sections high, the nether and end are 16, so only dimensions of mods or data packs are affected.
 
 ## B-05
 
@@ -60,7 +61,7 @@ sub-level do not work.
 
 **One bad packet disconnects the player.** An error from a translator ends the read loop in `src/proxy.rs`. It should log and drop
 that packet. Related bugs in the bridge's `TODO.md`: the pitch in Teleport Entity is read unsigned, and Set Simulation
-Distance uses the wrong 767 ID.
+Distance uses the wrong 767 ID. [PR 14](https://github.com/horizon-rust-mod-rewrites/sunrise-neoforge-bridge/pull/14) fixes both.
 
 ## B-08
 
@@ -84,3 +85,11 @@ hook turns an entity as it is drawn. `mobs::render::base_transform_at` takes a m
 not use it, and of the vanilla entities that Sable leaves in a plot only the snow golem does.
 
 - **Proposal:** `proposals/entity-draw-transform.md`, for the maintainer to review. It is not sent.
+
+## B-11
+
+**An addon cannot change an outgoing vanilla packet.** Sunrise sends the hit point in Use Item On relative to the block. For a block
+of a sub-level that is wrong (DECISIONS.md, D-21), and the server ignores a use whose point is not at the block. The number cannot be
+repaired from the packet, because it is 20 million blocks off and an `f32`. Sunrise has no hook that changes a packet, and
+`remote_use_item_on` takes no mixin. PR 17 lets an addon replace a packet's data in the bridge. This mod then puts in the point it
+found when it picked the block.

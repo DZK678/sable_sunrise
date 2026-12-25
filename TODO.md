@@ -27,9 +27,9 @@ Take the first `[ ]` task whose dependencies are done. AGENTS.md has the workflo
   `sable-protocol`, tested with every entry and with an unknown name. *Check:* Core, Sunrise. *In game:* I-02 (settles D-11).
 - [x] **M1-04 Stay on TCP.** Needs M1-03. `sable:udp_activation` is decoded and dropped, and nothing is sent back (D-10). *Accept:* golden
   vector for the token; no code path sends UDP. *Check:* Core, Sunrise. *In game:* I-02.
-- [ ] **M1-05 One bad packet must not end the session.** PR to the bridge for B-07, then move the pin. *Accept:* the PR is merged and
+- [ ] **M1-05 One bad packet must not end the session.** The PR for B-07 is open (BLOCKERS.md). Then move the pin. *Accept:* the PR is merged and
   `scripts/pins.txt` names a commit that has it. *Check:* Sunrise.
-- [ ] **M1-06 Upstream PRs for the other bridge gaps.** One PR each for B-01 to B-04, tested in the bridge's own CI. Link them in
+- [ ] **M1-06 Upstream PRs for the other bridge gaps.** The PRs for B-01 to B-04 and B-11 are open, and linked in
   BLOCKERS.md. As each is merged, move the pin and unblock its tasks. *Check:* Sunrise, on the PR that moves the pin.
 
 ## M2: Maths and codecs
@@ -92,11 +92,11 @@ Codec tasks follow `tests/golden/clientbound.rs`: a vector worked out from the J
   a ray along a block edge, and a zero-length ray. *Check:* Core.
 - [x] **M4-02 Crosshair.** Needs M4-01, M3-04. `client_pick` returns the plot-space block with the point in the world (D-21), so reach is
   measured from the eye as before. *Accept:* the ray and the look direction are tested in `sable-core`. *Check:* Core, Sunrise. *In game:* I-08.
-- [ ] **M4-03 Break, place and use blocks.** Needs M4-02. Outgoing packets have the plot-space position. Use Item On also needs
-  the hit point in plot space, but Sunrise works it out from the point in the world (D-21), so it has to be corrected. The placed face and the player's look
-  are turned into plot space. Placement is refused where it would overlap the player. *Accept:* the direction and overlap rules are
-  tested. *Check:* Core, Sunrise. *In game:* I-08.
-- [ ] **M4-04 Outline and breaking overlay.** Needs M4-02. Both are drawn at the render pose. *Check:* Sunrise. *In game:* I-08.
+- [ ] **M4-03 Break, place and use blocks.** [BLOCKED] by B-11. Needs M4-02. Every packet has the right block and face already, so
+  breaking works. Use Item On also has the hit point, which has to be corrected as it leaves (D-21). The server works out the direction
+  and the overlap of a placed block itself. *Accept:* the correction is tested in `sable-protocol`. *Check:* Core, Sunrise. *In game:* I-08.
+- [x] **M4-04 Outline and breaking overlay.** Needs M4-02. Both are drawn at the render pose (D-22). *Accept:* the lines, faces and cracks
+  are tested in `sable-core`. *Check:* Core, Sunrise. *In game:* I-08.
 - [ ] **M4-05 Choose the collision route.** Needs M2-01. Compare Sable's `SubLevelEntityCollision` with Sunrise's moving colliders
   (`client_placed_moving_colliders`): slopes, stepping, carrying, blocks that are not full cubes, and size. *Accept:* an entry in DECISIONS.md
   with source paths. Only the choice that keeps M4-06's tests possible in `sable-core` is acceptable. *Check:* Core.

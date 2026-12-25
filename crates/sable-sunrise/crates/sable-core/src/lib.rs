@@ -7,9 +7,11 @@
 pub mod blocks;
 pub mod chunks;
 pub mod collision;
+pub mod cracks;
 pub mod freeze;
 pub mod interpolation;
 pub mod light;
+pub mod outline;
 pub mod playback;
 pub mod plot;
 pub mod pose;

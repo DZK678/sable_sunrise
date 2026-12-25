@@ -13,10 +13,12 @@ mod render;
 
 use connection::Connection;
 use mod_api::{
-    ClientBlockChangedEvent, ClientChunkLoadEvent, ClientHost, ClientLevelLoadEvent,
-    ClientPacketEvent, ClientPickEvent, ClientPlayerLoggingInEvent, ClientPlayerLoggingOutEvent,
-    ClientReloadHost, ClientResourcesReloadedEvent, ClientTickPostEvent, Hooks, HostSide,
-    MovementInput, MovementInputUpdateEvent, PlayerTickPreEvent, SubmitCustomGeometryEvent,
+    BlockHighlightEvent, ClientBlockChangedEvent, ClientBreakProgressEvent, ClientChunkLoadEvent,
+    ClientHost, ClientLevelLoadEvent, ClientPacketEvent, ClientPickEvent,
+    ClientPlayerLoggingInEvent, ClientPlayerLoggingOutEvent, ClientReloadHost,
+    ClientResourcesReloadedEvent, ClientTickPostEvent, Flow, Hooks, HostSide, MovementInput,
+    MovementInputUpdateEvent, PlayerTickPreEvent, RegisterRenderPipelinesEvent,
+    RegistrationContext, SubmitCustomGeometryEvent,
 };
 use sable_core::freeze::Step;
 use sable_core::session::Session;
@@ -49,6 +51,14 @@ impl Default for Mod {
 
 #[mod_api::sunrise_mod]
 impl Hooks for Mod {
+    fn register_render_pipelines(
+        &self,
+        _: &RegistrationContext,
+        event: &mut RegisterRenderPipelinesEvent<'_>,
+    ) {
+        render::target::register(event);
+    }
+
     fn client_player_logging_in(&self, _: &mut dyn ClientHost, _: &mut ClientPlayerLoggingInEvent) {
         self.forget_sub_levels();
         self.session().start();
@@ -142,13 +152,29 @@ impl Hooks for Mod {
         }
     }
 
+    fn block_highlight(&self, _: &dyn ClientHost, event: &mut BlockHighlightEvent) -> Flow {
+        let mut session = self.session();
+        if session.state().is_some_and(|it| it.outline(event.pos)) {
+            Flow::Cancel
+        } else {
+            Flow::Continue
+        }
+    }
+
+    fn client_break_progress(&self, _: &dyn ClientHost, event: &mut ClientBreakProgressEvent<'_>) {
+        if let Some(connection) = self.session().state() {
+            let block = [event.pos.x, event.pos.y, event.pos.z];
+            connection.cracked(event.breaker, block, event.progress);
+        }
+    }
+
     fn submit_custom_geometry(
         &self,
-        _: &dyn ClientHost,
+        host: &dyn ClientHost,
         event: &mut SubmitCustomGeometryEvent<'_>,
     ) {
         if let Some(connection) = self.session().state() {
-            connection.draw(f64::from(event.view.partial_tick), event.draw);
+            connection.draw(host, f64::from(event.view.partial_tick), event.draw);
         }
     }
 }
