@@ -42,27 +42,44 @@ const fn serverbound(id: &'static str) -> Channel {
 
 /// `ClientboundSableSnapshotInfoDualPacket`.
 pub const SNAPSHOT_INFO: Channel = clientbound("sable:snapshot_info_packet");
-
 /// `ClientboundSableUDPActivationPacket`.
 pub const UDP_ACTIVATION: Channel = clientbound("sable:udp_activation");
+/// `ClientboundStopMovingSubLevelPacket`.
+pub const STOP_MOVING: Channel = clientbound("sable:stop_moving_sub_level");
+/// `ClientboundChangeSubLevelNamePacket`.
+pub const CHANGE_NAME: Channel = clientbound("sable:change_sub_level_name");
+/// `ClientboundStartTrackingSubLevelPacket`.
+pub const START_TRACKING: Channel = clientbound("sable:start_tracking_sub_level");
+/// `ClientboundFinalizeSubLevelPacket`.
+pub const FINALIZE: Channel = clientbound("sable:finalize_sub_level");
+/// `ClientboundStopTrackingSubLevelPacket`.
+pub const STOP_TRACKING: Channel = clientbound("sable:stop_tracking_sub_level");
+/// `ClientboundChangeBoundsSubLevelPacket`.
+pub const CHANGE_BOUNDS: Channel = clientbound("sable:change_bounds_sublevel");
+/// `ClientboundFreezePlayerPacket`.
+pub const FREEZE_PLAYER: Channel = clientbound("sable:freeze_player");
+/// `ClientboundRecentlySplitSubLevelPacket`.
+pub const RECENTLY_SPLIT: Channel = clientbound("sable:recently_split_sub_level");
+/// `ClientboundEnterGizmoPacket`.
+pub const ENTER_GIZMO: Channel = clientbound("sable:enter_gizmo_mode");
 
 /// Every channel a client must offer during negotiation.
 pub const ALL: [Channel; 17] = [
     clientbound("sable:snapshot_packet"),
     SNAPSHOT_INFO,
-    clientbound("sable:stop_moving_sub_level"),
-    clientbound("sable:change_sub_level_name"),
-    clientbound("sable:start_tracking_sub_level"),
-    clientbound("sable:finalize_sub_level"),
-    clientbound("sable:stop_tracking_sub_level"),
-    clientbound("sable:change_bounds_sublevel"),
-    clientbound("sable:freeze_player"),
+    STOP_MOVING,
+    CHANGE_NAME,
+    START_TRACKING,
+    FINALIZE,
+    STOP_TRACKING,
+    CHANGE_BOUNDS,
+    FREEZE_PLAYER,
     clientbound("sable:physics_property"),
     clientbound("sable:floating_material"),
     clientbound("sable:dimension_physics"),
-    clientbound("sable:recently_split_sub_level"),
+    RECENTLY_SPLIT,
     UDP_ACTIVATION,
-    clientbound("sable:enter_gizmo_mode"),
+    ENTER_GIZMO,
     serverbound("sable:punch_sub_level"),
     serverbound("sable:gizmo_move_sub_level"),
 ];

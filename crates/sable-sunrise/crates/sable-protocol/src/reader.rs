@@ -72,6 +72,11 @@ impl<'a> Reader<'a> {
         }
     }
 
+    /// Passes over everything that is left.
+    pub fn skip_rest(&mut self) {
+        self.rest = &[];
+    }
+
     fn array<const N: usize>(&mut self) -> Result<[u8; N], DecodeError> {
         let (head, rest) = self
             .rest

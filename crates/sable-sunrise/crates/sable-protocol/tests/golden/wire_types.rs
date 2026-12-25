@@ -2,7 +2,7 @@
 
 use sable_core::plot::{Bounds, PlotCoord};
 use sable_core::pose::Pose;
-use sable_protocol::{DecodeError, Reader, Uuid};
+use sable_protocol::{DecodeError, Reader};
 
 /// `write(ByteBuf, Pose3dc)`: position, orientation as floats with w last, rotation point.
 pub const POSE_BYTES: [u8; 64] = [
@@ -144,10 +144,9 @@ fn an_optional_is_a_flag_then_the_value() {
 }
 
 #[test]
-fn a_uuid_is_its_sixteen_bytes() {
-    let bytes = 0x0123_4567_89ab_cdef_fedc_ba98_7654_3210_u128;
-    let uuid = Ok(Uuid(bytes));
-    assert_eq!(read(&bytes.to_be_bytes(), Reader::uuid), uuid);
+fn any_byte_but_zero_is_true() {
+    assert_eq!(read(&[0], Reader::bool), Ok(false));
+    assert_eq!(read(&[2], Reader::bool), Ok(true));
 }
 
 #[test]
