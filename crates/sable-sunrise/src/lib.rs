@@ -79,7 +79,7 @@ impl Mod {
             && let Some(connection) = self.session().state()
         {
             let id = payload.channel().id;
-            connection.log_once(format!("cannot send {id}: {error}"));
+            connection.warn_once(format!("cannot send {id}: {error}"));
         }
     }
 
@@ -248,7 +248,7 @@ impl Hooks for Mod {
         ambience::add(host, &puffs);
         // The game can call this mod back when it opens a screen, so the lock is free here.
         if open_gizmo && !host.mod_screen_open(gizmo::SCREEN) {
-            eprintln!("[sable_sunrise] the game does not open the gizmo screen now");
+            log::warn!("the game does not open the gizmo screen now");
         }
         if let Some(payload) = moved {
             self.send(host, &payload);

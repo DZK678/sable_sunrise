@@ -327,3 +327,9 @@ method at blocks near the player in each plot, so it covers every block. Here `s
 
 - Left out: candles, end rods, leaves, portals, dripping fluids and everything else that is not on the list, and the crackling of fires.
 - The game picks random blocks. This picks each block on the list with the same odds, because it knows where they are.
+
+### D-33: Messages go to the game's log through the `log` crate
+
+The maintainer approved this dependency. It is the first one from outside, and the SDK already uses the same version. The game writes
+`INFO` and above to `logs/latest.log`, with the module path in front of each line, and drops `DEBUG`. So the positions that
+`SABLE_SUNRISE_TRACE` asks for are `INFO` too.

@@ -13,6 +13,7 @@ use crate::render::blocks::{BlockRenderer, fluid_in, stops_rain};
 use crate::render::target::TargetRenderer;
 use crate::settings;
 use crate::udp::Udp;
+use log::Level;
 use mod_api::{
     BlockShapeKind, BlockState, CameraEntity, ClientHost, CrosshairTarget, FogType, PlayerRef,
     WorldDrawContext, WorldRenderView,
@@ -71,10 +72,10 @@ impl Connection {
             return;
         }
         let Some(channel) = channel::by_id(id) else {
-            self.log_once(format!("ignoring {id}, which Sable 2.0.7 does not have"));
+            self.warn_once(format!("ignoring {id}, which Sable 2.0.7 does not have"));
             return;
         };
-        self.log_once(format!("receiving {id}"));
+        self.info_once(format!("receiving {id}"));
         self.over_udp &= channel != channel::SNAPSHOT;
         // One bad payload costs only itself.
         match Clientbound::decode(channel, payload) {
@@ -86,11 +87,11 @@ impl Connection {
             Ok(Some(Clientbound::EnterGizmo)) => self.gizmo.ask_for(),
             Ok(Some(payload)) => {
                 if let Err(error) = payload.apply(&mut self.levels) {
-                    self.log_once(format!("dropped part of a payload on {id}: {error}"));
+                    self.warn_once(format!("dropped part of a payload on {id}: {error}"));
                 }
             }
             Ok(None) => {}
-            Err(error) => self.log_once(format!("dropped a payload on {id}: {error}")),
+            Err(error) => self.warn_once(format!("dropped a payload on {id}: {error}")),
         }
         chunks::drop_all(self.levels.take_released());
     }
@@ -102,7 +103,7 @@ impl Connection {
         };
         let Some(received) = udp.poll() else {
             self.udp = None;
-            self.log_once("no snapshots over UDP any more, only over TCP".to_owned());
+            self.warn_once("no snapshots over UDP any more, only over TCP".to_owned());
             return;
         };
         if self.levels.iter().next().is_none() {
@@ -113,13 +114,13 @@ impl Connection {
         for state in received {
             match state {
                 Ok(state) => {
-                    self.log_once("receiving snapshots over UDP".to_owned());
+                    self.info_once("receiving snapshots over UDP".to_owned());
                     self.over_udp = true;
                     if let Err(error) = state.apply(&mut self.levels) {
-                        self.log_once(format!("dropped part of a datagram: {error}"));
+                        self.warn_once(format!("dropped part of a datagram: {error}"));
                     }
                 }
-                Err(error) => self.log_once(format!("dropped a datagram: {error}")),
+                Err(error) => self.warn_once(format!("dropped a datagram: {error}")),
             }
         }
     }
@@ -382,15 +383,25 @@ impl Connection {
         if self.ticks.is_multiple_of(TRACE_INTERVAL) && trace_wanted() {
             for (plot, sub_level) in self.levels.iter() {
                 let (at, bounds) = (sub_level.pose().position, sub_level.bounds);
-                eprintln!("[sable_sunrise] {plot:?} at {at:?}, {bounds:?}");
+                log::info!("{plot:?} at {at:?}, {bounds:?}");
             }
         }
     }
 
-    /// Logs a message the first time only, because snapshots come every tick.
-    pub fn log_once(&mut self, message: String) {
+    /// Logs that something works, the first time only.
+    fn info_once(&mut self, message: String) {
+        self.log_once(Level::Info, message);
+    }
+
+    /// Logs that something is wrong, the first time only.
+    pub fn warn_once(&mut self, message: String) {
+        self.log_once(Level::Warn, message);
+    }
+
+    // Snapshots come every tick, so a message about them would too.
+    fn log_once(&mut self, level: Level, message: String) {
         if self.logged.len() < LOGGED_ONCE && !self.logged.contains(&message) {
-            eprintln!("[sable_sunrise] {message}");
+            log::log!(level, "{message}");
             self.logged.insert(message);
         }
     }
