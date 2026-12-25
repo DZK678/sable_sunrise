@@ -5,6 +5,9 @@
 /// The version string Sable registers all of its channels with.
 pub const VERSION: &str = "1";
 
+/// What every Sable channel's identifier starts with.
+pub const NAMESPACE: &str = "sable:";
+
 /// Which side sends on a channel.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Flow {
@@ -60,3 +63,8 @@ pub const ALL: [Channel; 17] = [
     serverbound("sable:punch_sub_level"),
     serverbound("sable:gizmo_move_sub_level"),
 ];
+
+/// The channel with this identifier, or `None` when Sable 2.0.7 has no such channel.
+pub fn by_id(id: &str) -> Option<Channel> {
+    ALL.into_iter().find(|channel| channel.id == id)
+}

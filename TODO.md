@@ -22,7 +22,7 @@ Take the first `[ ]` task whose dependencies are done. AGENTS.md has the workflo
 - [ ] **M1-02 Session lifetime.** Needs M1-01. `register_session_hooks` starts and drops this mod's state; the callbacks run on the
   proxy thread, so they only hand a message to the game thread. *Accept:* state from one server is never visible on the next; the
   hand-over is a type in `sable-core` with a test for connect, disconnect and reconnect. *Check:* Core, Sunrise.
-- [ ] **M1-03 Receive payloads in order.** Needs M1-01. `Hooks::client_packet` picks out `sable:*` payloads and passes the bytes to one
+- [x] **M1-03 Receive payloads in order.** Needs M1-01. `Hooks::client_packet` picks out `sable:*` payloads and passes the bytes to one
   function. An unknown `sable:` channel is logged once. *Accept:* the lookup from a channel name to a `Channel` is in
   `sable-protocol`, tested with every entry and with an unknown name. *Check:* Core, Sunrise. *In game:* I-02 (settles D-11).
 - [ ] **M1-04 Stay on TCP.** Needs M1-03. `sable:udp_activation` is decoded and dropped, and nothing is sent back (D-10). *Accept:* golden
@@ -140,7 +140,7 @@ look for. The maintainer records the date and result.
 | ID | What to do | Expect | Result |
 |---|---|---|---|
 | I-01 | Join with `nf://` before the address | No "mod mismatch" screen; the player spawns | |
-| I-02 | Stay for five minutes near a sub-level | Payloads in the log in the order PROTOCOL.md gives; no disconnect | |
+| I-02 | Stay for five minutes near a sub-level | `[sable_sunrise] first payload on …` lines on stderr, in the order PROTOCOL.md gives; no disconnect | |
 | I-03 | Watch a moving sub-level | Log shows poses that follow it; its chunks are kept | |
 | I-04 | Look at a turning sub-level from all sides | Right blocks, no shaking, no holes, plausible light | |
 | I-05 | Log out standing on a sub-level, then join again | The player appears on it and does not fall | |
