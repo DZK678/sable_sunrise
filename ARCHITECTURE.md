@@ -58,7 +58,8 @@ All checked at the pinned commits. `SCG` is `crates/sunrise-client-gameplay/src/
 | Need | Use | Source |
 |---|---|---|
 | Offer channels | `api::register_play_channel` with `ChannelSpec` | bridge `src/api.rs` |
-| Know the session and server address | `api::register_session_hooks`, `SessionInfo` | bridge `src/api.rs` |
+| Start and drop state for a connection | `Hooks::client_player_logging_in`, `client_player_logging_out` (D-16) | `crates/sunrise-mod-vocab/src/hooks/` |
+| Know the server address | `api::register_session_hooks`, `SessionInfo` | bridge `src/api.rs` |
 | Receive payloads in order | `Hooks::client_packet` | `MV/hooks/client_packet.rs` |
 | Send payloads and vanilla packets | `ClientHost::send_packet`, `build_play_packet` | `MV/host/network.rs` |
 | Tick | `Hooks::client_tick_pre`, `client_tick_post` | `MV/hooks/client_tick_post.rs` |

@@ -9,3 +9,4 @@ pub mod interpolation;
 pub mod plot;
 pub mod pose;
 pub mod raycast;
+pub mod session;

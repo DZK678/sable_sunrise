@@ -101,3 +101,13 @@ runs the build when a script or pin the build uses changes.
 The mod's own lock pins what the Sunrise SDK's API crate pulls from crates.io. `cargo sunrise-mod build` wrote it in CI, and it was
 copied from the built package, since nothing can write it locally. After moving the Sunrise pin, delete it, let CI build, and
 commit the one inside the new `.smod`.
+
+## Made during M1
+
+### D-16: Session state follows Sunrise's login and logout, not the bridge's session hooks
+
+The bridge's `register_session_hooks` callbacks run on proxy threads, and nothing orders them against the packets the game
+handles. After a quick rejoin, the old connection's disconnect can also arrive after the new one's connect, and `SessionInfo` cannot tell
+them apart. `Hooks::client_player_logging_in` and `client_player_logging_out` run on the game thread. Login fires while the
+login packet is handled, before any payload that follows it. So `sable_core::session::Session` needs no hand-over between
+threads. The bridge's hook is still the way to learn the real server address for UDP (M5-01).
