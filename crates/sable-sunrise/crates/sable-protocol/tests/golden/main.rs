@@ -5,4 +5,5 @@ mod apply;
 mod channels;
 mod clientbound;
 mod serverbound;
+mod udp;
 mod wire_types;

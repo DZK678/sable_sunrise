@@ -1,5 +1,6 @@
 //! The boundary with `sunrise_neoforge_bridge`.
 
+use crate::udp;
 use sable_protocol::channel::{self, Channel, Flow};
 use std::sync::Once;
 use sunrise_neoforge_bridge::api::{self, ChannelFlow, ChannelSpec, PayloadAction};
@@ -21,7 +22,12 @@ pub fn register_channels() {
     static REGISTERED: Once = Once::new();
     REGISTERED.call_once(|| {
         for channel in channel::ALL {
-            api::register_play_channel(channel_spec(channel), |_, _, _| PayloadAction::PassThrough);
+            api::register_play_channel(channel_spec(channel), move |session, payload, _| {
+                if channel == channel::UDP_ACTIVATION {
+                    udp::invited(payload, &session.server_address);
+                }
+                PayloadAction::PassThrough
+            });
         }
     });
 }

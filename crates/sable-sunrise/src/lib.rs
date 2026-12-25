@@ -11,6 +11,7 @@ mod entities;
 mod pick;
 pub mod player;
 mod render;
+mod udp;
 
 use connection::Connection;
 use mod_api::{
@@ -134,6 +135,9 @@ impl Hooks for Mod {
     fn client_tick_pre(&self, host: &mut dyn ClientHost, _: &mut ClientTickPreEvent) {
         player::report_with(None);
         player::set_headroom(None);
+        if let Some(connection) = self.session().state() {
+            connection.receive_udp();
+        }
         if let Some(rate) = host.tick_rate()
             && let Some(connection) = self.session().state()
         {

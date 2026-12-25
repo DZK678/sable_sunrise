@@ -8,6 +8,7 @@ use crate::pick;
 use crate::player;
 use crate::render::blocks::BlockRenderer;
 use crate::render::target::TargetRenderer;
+use crate::udp::Udp;
 use mod_api::{ClientHost, CrosshairTarget, PlayerRef, WorldDrawContext};
 use sable_core::freeze::{Freeze, Step};
 use sable_core::plot::PlotCoord;
@@ -37,6 +38,8 @@ pub struct Connection {
     freeze: Freeze,
     /// The player's own movement among the sub-levels.
     pub walker: Walker,
+    /// The connection for snapshots, beside the one for everything.
+    udp: Option<Udp>,
     logged: HashSet<String>,
     ticks: u32,
 }
@@ -55,6 +58,7 @@ impl Connection {
         // One bad payload costs only itself.
         match Clientbound::decode(channel, payload) {
             Ok(Some(Clientbound::FreezePlayer(id, anchor))) => self.freeze.start(id, anchor),
+            Ok(Some(Clientbound::UdpActivation(token))) => self.udp = Udp::start(token),
             Ok(Some(payload)) => {
                 if let Err(error) = payload.apply(&mut self.levels) {
                     self.log_once(format!("dropped part of a payload on {id}: {error}"));
@@ -64,6 +68,34 @@ impl Connection {
             Err(error) => self.log_once(format!("dropped a payload on {id}: {error}")),
         }
         chunks::drop_all(self.levels.take_released());
+    }
+
+    /// Takes what came over UDP since the last tick.
+    pub fn receive_udp(&mut self) {
+        let Some(udp) = &mut self.udp else {
+            return;
+        };
+        let Some(received) = udp.poll() else {
+            self.udp = None;
+            self.log_once("no snapshots over UDP any more, only over TCP".to_owned());
+            return;
+        };
+        if self.levels.iter().next().is_none() {
+            // It can be late, and about the dimension that the player has just left. The clock
+            // would then wait for a tick that the new one reaches much later.
+            return;
+        }
+        for state in received {
+            match state {
+                Ok(state) => {
+                    self.log_once("receiving snapshots over UDP".to_owned());
+                    if let Err(error) = state.apply(&mut self.levels) {
+                        self.log_once(format!("dropped part of a datagram: {error}"));
+                    }
+                }
+                Err(error) => self.log_once(format!("dropped a datagram: {error}")),
+            }
+        }
     }
 
     /// Forgets every sub-level, because the dimension or the connection ends.
