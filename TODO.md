@@ -52,7 +52,7 @@ Codec tasks follow `tests/golden/clientbound.rs`: a vector worked out from the J
   vectors, with negative block coordinates. *Check:* Core.
 - [x] **M2-07 Configuration payloads.** Needs M2-03. `enter_gizmo_mode` is decoded. `dimension_physics`, `floating_material` and `physics_property`
   are passed over unread (D-17). *Accept:* tested in `tests/golden/clientbound.rs`. *Check:* Core.
-- [ ] **M2-08 Snapshot buffer.** Needs M2-02. PROTOCOL.md, "Snapshot smoothing", for one sub-level. *Accept:* tests for out-of-order and
+- [x] **M2-08 Snapshot buffer.** Needs M2-02. PROTOCOL.md, "Snapshot smoothing", for one sub-level. *Accept:* tests for out-of-order and
   duplicate ticks, extending past the last pose, the one-tick limit, a stop, and dropping old poses. Constants are in NOTICE.md.
   *Check:* Core.
 - [ ] **M2-09 Playback clock.** Needs M2-08. Speed correction, clamping and restart after a stop, with time passed in as an argument.

@@ -1,6 +1,4 @@
 //! Poses between two known poses.
-//!
-//! The snapshot buffer is the next M2 interpolation task in `TODO.md`.
 
 use crate::pose::Pose;
 use crate::vec3::{Vec3, add, scale, sub};
