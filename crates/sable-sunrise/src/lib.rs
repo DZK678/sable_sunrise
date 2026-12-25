@@ -9,6 +9,7 @@ pub mod chunks;
 mod connection;
 mod entities;
 mod pick;
+mod player;
 mod render;
 
 use connection::Connection;
@@ -16,21 +17,42 @@ use mod_api::{
     BlockHighlightEvent, ClientBlockChangedEvent, ClientBreakProgressEvent, ClientChunkLoadEvent,
     ClientHost, ClientLevelLoadEvent, ClientPacketEvent, ClientPickEvent,
     ClientPlayerLoggingInEvent, ClientPlayerLoggingOutEvent, ClientReloadHost,
-    ClientResourcesReloadedEvent, ClientTickPostEvent, Flow, Hooks, HostSide, MovementInput,
-    MovementInputUpdateEvent, PlayerTickPreEvent, RegisterRenderPipelinesEvent,
-    RegistrationContext, SubmitCustomGeometryEvent,
+    ClientResourcesReloadedEvent, ClientTickPostEvent, ClientTickPreEvent, EntityMoveEvent, Flow,
+    Hooks, HostSide, LivingTravelMovedEvent, LoopContext, LoopSide, MoveCause, MovementInput,
+    MovementInputUpdateEvent, PlayerStaysOnGroundSurfaceEvent, PlayerTickPostEvent,
+    PlayerTickPreEvent, RegisterRenderPipelinesEvent, RegistrationContext,
+    SubmitCustomGeometryEvent,
 };
 use sable_core::freeze::Step;
 use sable_core::session::Session;
+use sable_core::walker::Walker;
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
+
+/// The entity id of nobody. It is -1 on the wire, which servers do not give out.
+const NOBODY: u32 = u32::MAX;
 
 struct Mod {
     session: Mutex<Session<Connection>>,
+    /// The player whose tick it is, or `NOBODY`. Hooks for every moving entity read it, so it is
+    /// not behind the lock.
+    ticking: AtomicU32,
 }
 
 impl Mod {
     fn session(&self) -> MutexGuard<'_, Session<Connection>> {
         self.session.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Does something with the player's movement, if it is this entity that moves.
+    fn walk(&self, context: &dyn LoopContext, entity: u32, act: impl FnOnce(&mut Walker)) {
+        let is_player = self.ticking.load(Ordering::Relaxed) == entity;
+        if is_player
+            && context.side() == LoopSide::Client
+            && let Some(connection) = self.session().state()
+        {
+            act(&mut connection.walker);
+        }
     }
 
     fn forget_sub_levels(&self) {
@@ -45,6 +67,7 @@ impl Default for Mod {
         bridge::register_channels();
         Self {
             session: Mutex::default(),
+            ticking: AtomicU32::new(NOBODY),
         }
     }
 }
@@ -107,12 +130,19 @@ impl Hooks for Mod {
         }
     }
 
-    fn client_tick_post(&self, host: &mut dyn ClientHost, _: &mut ClientTickPostEvent) {
+    // Java moves sub-levels before entities too. So the player stands on them where they are drawn.
+    fn client_tick_pre(&self, host: &mut dyn ClientHost, _: &mut ClientTickPreEvent) {
         if let Some(rate) = host.tick_rate()
             && let Some(connection) = self.session().state()
         {
             // Vanilla allows no rate below one.
-            connection.tick(1000.0 / f64::from(rate.tick_rate).max(1.0), host);
+            connection.move_sub_levels(1000.0 / f64::from(rate.tick_rate).max(1.0));
+        }
+    }
+
+    fn client_tick_post(&self, host: &mut dyn ClientHost, _: &mut ClientTickPostEvent) {
+        if let Some(connection) = self.session().state() {
+            connection.tick(host);
         }
     }
 
@@ -125,7 +155,12 @@ impl Hooks for Mod {
         if host.local_player() != Some(event.player) {
             return;
         }
-        let step = self.session().state().map(Connection::player_tick);
+        let step = self
+            .session()
+            .state()
+            .map(|it| it.player_tick(host, event.player));
+        let id = event.player.entity().id();
+        self.ticking.store(id, Ordering::Relaxed);
         let place = match step {
             None | Some(Step::Free) => return,
             Some(Step::Hold) => None,
@@ -137,6 +172,68 @@ impl Hooks for Mod {
         if let Some(place) = place {
             let _ = player.set_pos(host, place);
         }
+    }
+
+    fn entity_move(&self, context: &dyn LoopContext, event: &mut EntityMoveEvent<'_>) -> Flow {
+        if event.cause == MoveCause::SelfMovement {
+            self.walk(context, event.entity, |walker| {
+                *event.delta = walker.moves(*event.delta);
+            });
+        }
+        Flow::Continue
+    }
+
+    fn living_travel_moved(
+        &self,
+        context: &dyn LoopContext,
+        event: &mut LivingTravelMovedEvent<'_>,
+    ) {
+        self.walk(context, event.entity, |walker| {
+            *event.velocity = walker.moved(event.moved, *event.velocity);
+        });
+    }
+
+    // Who sneaks does not go where there is no block below. The game looks for one in the world
+    // only, so on a sub-level the player could not move at all.
+    fn player_stays_on_ground_surface(
+        &self,
+        context: &dyn LoopContext,
+        event: &mut PlayerStaysOnGroundSurfaceEvent,
+    ) {
+        self.walk(context, event.entity, |walker| {
+            if walker.riding().is_some() {
+                event.staying = false;
+            }
+        });
+    }
+
+    // It comes before the game sends the position.
+    fn player_tick_post(&self, host: HostSide<'_>, event: &mut PlayerTickPostEvent) {
+        let HostSide::Client(host) = host else {
+            return;
+        };
+        if host.local_player() != Some(event.player) {
+            return;
+        }
+        // The lock has to be free again below, because `move_by` calls `entity_move`.
+        let end = self
+            .session()
+            .state()
+            .and_then(|it| it.player_ticked(host, event.player));
+        let player = event.player.entity();
+        if let Some(end) = end {
+            let was_on_ground = player.on_ground(host).unwrap_or(false);
+            // These fail only for a player who is gone.
+            if end.carried != [0.0; 3] {
+                let _ = player.move_by(host, end.carried, MoveCause::SelfMovement);
+                let _ = player.set_on_ground(host, was_on_ground);
+            }
+            if end.on_sub_level {
+                let _ = player.set_on_ground(host, true);
+                let _ = player.reset_fall_distance(host);
+            }
+        }
+        self.ticking.store(NOBODY, Ordering::Relaxed);
     }
 
     fn movement_input_update(&self, _: &dyn ClientHost, event: &mut MovementInputUpdateEvent<'_>) {

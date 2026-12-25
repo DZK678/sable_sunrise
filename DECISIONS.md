@@ -207,3 +207,21 @@ Sunrise's moving colliders are not used, although they are turned boxes too:
 
 The Java class is not translated (D-09). The rules a player notices stay the same: the 40° limit, at least 8 substeps, a box that turns
 with the sub-level, stepping up, and carrying until there is no block near.
+
+### D-24: Sub-levels move before the player, and carry them after
+
+A tick goes in this order, as in Java:
+
+1. `client_tick_pre` moves the sub-levels. This was in `client_tick_post` until M4-07, and the player would then have stood on them one
+   tick behind.
+2. `player_tick_pre` reads the blocks near the player.
+3. The game moves the player. `entity_move` and `living_travel_moved` put the collision with sub-levels in.
+4. `player_tick_post` moves the player along with their sub-level by `move_by`, so blocks of the world still stop them. Then the game
+   sends the position.
+
+`sable_core::walker` holds the state between these steps. Differences from Java that a player may notice:
+
+- Blocks of a sub-level have no friction, step sound or bounce of their own. Ice and slime feel like stone.
+- Running into a sub-level does not end sprinting, and does no damage.
+- Scaffolding is as solid as its collision shape says, so one cannot sink through it.
+- Sneaking does not stop at the edge of a sub-level (M4-11).

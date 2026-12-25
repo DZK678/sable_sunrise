@@ -1,9 +1,9 @@
 //! Draws the outline and the breaking cracks of blocks in sub-levels (DECISIONS.md, D-22).
 
-use crate::pick::Outlines;
-use mod_api::{BlendFactor, BlendFunction, ClientHost, Identifier, PipelineBlend, PipelineQuad};
-use mod_api::{PipelineTexture, RegisterRenderPipelinesEvent, RenderPipeline, WorldDepth};
-use mod_api::{WorldDrawContext, WorldLine};
+use crate::pick::LevelShapes;
+use mod_api::{BlendFactor, BlendFunction, BlockShapeKind, ClientHost, Identifier, PipelineBlend};
+use mod_api::{PipelineQuad, PipelineTexture, RegisterRenderPipelinesEvent, RenderPipeline};
+use mod_api::{WorldDepth, WorldDrawContext, WorldLine};
 use sable_core::cracks::Cracks;
 use sable_core::outline::{crack_faces, edges};
 use sable_core::plot::PlotCoord;
@@ -48,7 +48,8 @@ impl TargetRenderer {
         let Some(level) = host.level(dimension) else {
             return;
         };
-        let shapes = Outlines { host, level };
+        let kind = BlockShapeKind::Outline;
+        let shapes = LevelShapes { host, level, kind };
         let pose_at = |[x, _, z]: [i32; 3]| {
             let plot = PlotCoord::from_chunk(x >> 4, z >> 4)?;
             Some(levels.get(plot)?.render_pose(partial_tick))
