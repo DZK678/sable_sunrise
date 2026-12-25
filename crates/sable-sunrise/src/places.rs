@@ -1,5 +1,6 @@
 //! Where sub-levels are, for the parts of the game that give no access to the connection.
 
+use sable_core::picked::Picked;
 use sable_core::plot::PlotCoord;
 use sable_core::pose::Pose;
 use sable_core::rider::plot_at;
@@ -15,12 +16,19 @@ static PLACES: Mutex<BTreeMap<PlotCoord, Pose>> = Mutex::new(BTreeMap::new());
 // Where sub-levels keep the rain off around the camera. Empty when it does not rain.
 static ROOFS: Mutex<BTreeMap<Column, i32>> = Mutex::new(BTreeMap::new());
 
+// Where the crosshair was. The thread of the network reads it.
+static PICKED: Mutex<Picked> = Mutex::new(Picked::new());
+
 fn places() -> MutexGuard<'static, BTreeMap<PlotCoord, Pose>> {
     PLACES.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 fn roofs() -> MutexGuard<'static, BTreeMap<Column, i32>> {
     ROOFS.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+fn picked() -> MutexGuard<'static, Picked> {
+    PICKED.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 /// The sub-levels have moved, or there are others now.
@@ -42,4 +50,14 @@ pub(crate) fn set_roofs(now: BTreeMap<Column, i32>) {
 /// The y above the highest block of a sub-level in a column of the world.
 pub fn roof(x: i32, z: i32) -> Option<i32> {
     roofs().get(&[x, z]).copied()
+}
+
+/// The crosshair is on a block of a sub-level, at a point in plot space.
+pub(crate) fn pick(block: [i32; 3], point: Vec3) {
+    picked().add(block, point);
+}
+
+/// Where the crosshair was on a block, from its lowest corner. `None` for a block of the world.
+pub fn point_on(block: [i32; 3]) -> Option<[f32; 3]> {
+    picked().point_on(block)
 }

@@ -1,9 +1,10 @@
 //! The boundary with `sunrise_neoforge_bridge`.
 
-use crate::udp;
+use crate::{places, udp};
 use mod_api::{ClientHost, Identifier, ServerboundPlayPacket};
 use sable_protocol::Serverbound;
 use sable_protocol::channel::{self, Channel, Flow};
+use sable_protocol::vanilla;
 use std::sync::Once;
 use sunrise_neoforge_bridge::api::{self, ChannelFlow, ChannelSpec, PayloadAction};
 
@@ -16,7 +17,8 @@ pub fn channel_spec(channel: Channel) -> ChannelSpec {
     ChannelSpec::new(channel.id, channel::VERSION, flow, false)
 }
 
-/// Offers every Sable channel to NeoForge servers. Later calls do nothing.
+/// Offers every Sable channel to NeoForge servers, and corrects the packets that Sunrise cannot get
+/// right. Later calls do nothing.
 ///
 /// The handler runs on the bridge's proxy thread, so it only passes the payload on. The game then
 /// receives it in packet order (DECISIONS.md, D-11).
@@ -31,6 +33,12 @@ pub fn register_channels() {
                 PayloadAction::PassThrough
             });
         }
+        // Sunrise measures the hit point from the block, but it is in the world and the block is in
+        // a plot (DECISIONS.md, D-21).
+        api::register_serverbound_play_filter(vanilla::USE_ITEM_ON, |_, payload| {
+            let changed = vanilla::with_hit_point(payload, places::point_on);
+            changed.ok().flatten()
+        });
     });
 }
 

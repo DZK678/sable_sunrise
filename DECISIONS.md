@@ -10,7 +10,7 @@ Newest last. Add an entry when a later reader would ask "why is it like this?". 
 |---|---|---|
 | Sunrise SDK | 26.3, protocol 777, `sdk-814d486a…` | `814d486a73389a36d02a4e5b1e04e43edd13a439` |
 | horizon-mixins | matches that SDK | `e59da9094f0c2fdda6c627fe9eff22dec6a906f0` |
-| sunrise-neoforge-bridge | 0.1.1 | `0cf5901406186c9d03bb08c7ec1918ce37a76a3b` |
+| sunrise-neoforge-bridge | 0.1.1 | `cbdf3d067deb4383aa71c828d51c6a1f0dd45b42` |
 | Sable (reference) | 2.0.7, Minecraft 1.21.1, protocol 767 | `b3ce94b20b614822a255e13ee44aff9ff39cb699` |
 | sable-companion (reference) | MIT | `652ecf0e051846f3a433dd20126dd4d64ec3793a` |
 | Rust | 1.99.1 | `rust-toolchain.toml` |
@@ -167,7 +167,9 @@ right. The server is not told, and relative moves still work: Sunrise counts the
 the block. So `client_pick` returns the plot-space block, state and face, but the point in world space. Reach, and the choice
 between a block and an entity, are then right without any patch.
 
-- Sunrise sends the point in Use Item On relative to the block, which is wrong for such a target. M4-03 corrects the packet.
+- Sunrise sends the point in Use Item On relative to the block, which is wrong for such a target. A filter in the bridge puts the right
+  one in as the packet leaves (`sable-protocol/src/vanilla.rs`). It runs on the thread of the network, a little after the use. So
+  `sable-core/src/picked.rs` keeps the last point on each of the last 16 blocks.
 - The outline and the breaking overlay are drawn at the block, so in the plot. M4-04 draws them on the sub-level.
 
 ### D-22: This mod draws the outline and the cracks of blocks in sub-levels
@@ -346,3 +348,12 @@ are those of the game, in `sable-core/src/signs.rs`.
 - Lids do not open, bells do not swing, banners have no patterns, and heads of players have no skin. Showing these needs a way to draw a block
   entity in the world, so it is a proposal for Sunrise (B-12).
 - A line that is too long for the sign is not cut off. Players cannot write one, but commands can.
+
+### D-35: The sub-level flag of entity moves is not used
+
+Sable adds a `bool` to the end of Move Entity Pos, Move Entity Pos Rot and Teleport Entity. It is true for an entity that lives in the plot,
+such as a seat, and false for one that stands on the sub-level. Java then moves each in its own way. Here `sable-core/src/rider.rs` moves
+both the same way, from the position alone (D-20), and an entity whose sub-level is missing stays in the plot, where nobody sees it.
+
+- Turning entities with their sub-level (M3-09) needs to know which entities live in the plot, because only their yaw is in plot space. The
+  bridge lets an addon read these packets, so nothing blocks that part.

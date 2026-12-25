@@ -78,7 +78,7 @@ Sable changes the meaning, and in three cases the bytes, of vanilla packets.
 
 | Packet | Change | Java |
 |---|---|---|
-| Move Entity Pos, Move Entity Pos Rot, Teleport Entity | One more `bool` at the end: the entity is in a sub-level. **The bridge drops it** ([B-01](BLOCKERS.md#b-01)). | `mixin/entity/entities_stick_sublevels/packet_mixin/` |
+| Move Entity Pos, Move Entity Pos Rot, Teleport Entity | One more `bool` at the end: the entity is in a sub-level. This mod does not use it ([D-35](DECISIONS.md)). | `mixin/entity/entities_stick_sublevels/packet_mixin/` |
 | The same packets | The position can be in plot space. A living entity is interpolated there; another entity is moved to the world at once. | `mixin/entity/entities_stick_sublevels/ClientPacketListenerMixin.java` |
 | Player Position | A position in the plot grid is turned into a world position, without interpolation. | `mixin/entity/entity_rotations_and_riding/ClientPacketListenerMixin.java` |
 | Level Chunk With Light, Light Update, Forget Level Chunk, block updates | Arrive at plot coordinates, outside the view distance. They must be accepted, and light applied at once. | `mixin/plot/ClientChunkCacheMixin.java`, `mixin/plot/lighting/ClientPacketListenerMixin.java` |

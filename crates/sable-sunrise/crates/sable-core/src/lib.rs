@@ -16,6 +16,7 @@ pub mod gizmo;
 pub mod interpolation;
 pub mod light;
 pub mod outline;
+pub mod picked;
 pub mod playback;
 pub mod plot;
 pub mod pose;

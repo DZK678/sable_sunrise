@@ -29,8 +29,7 @@ Take the first `[ ]` task whose dependencies are done. AGENTS.md has the workflo
   vector for the token; no code path sends UDP. *Check:* Core, Sunrise. *In game:* I-02.
 - [x] **M1-05 One bad packet must not end the session.** The bridge fixed it itself, and the pin has it. *Accept:* `scripts/pins.txt` names
   a commit that has it. *Check:* Sunrise.
-- [ ] **M1-06 Upstream PRs for the other bridge gaps.** The bridge fixed the others itself. PR 17, for B-01 and B-11, is
-  open. When it is merged, move the pin and unblock its tasks. *Check:* Sunrise, on the PR that moves the pin.
+- [x] **M1-06 Upstream PRs for the other bridge gaps.** The bridge fixed the others itself, and PR 17 is merged.
 
 ## M2: Maths and codecs
 
@@ -80,7 +79,7 @@ Codec tasks follow `tests/golden/clientbound.rs`: a vector worked out from the J
   *Accept:* results in DECISIONS.md. If the API falls short, `proposals/moving-sections.md` exists and the affected tasks
   are `[BLOCKED]` by B-08. *Check:* Sunrise. *In game:* I-06.
 - [x] **M3-08 Position entities on sub-levels.** Needs M3-02. An entity whose position is in a plot is moved to its world position (D-20).
-  Relative moves work without B-01. *Accept:* the choice of space is a tested `sable-core` function. *Check:* Core, Sunrise.
+  Relative moves work too. *Accept:* the choice of space is a tested `sable-core` function. *Check:* Core, Sunrise.
   *In game:* I-07.
 - [BLOCKED] **M3-09 Turn entities with their sub-level, and move item frames and paintings** (B-10). As `mixin/entity/entity_rendering/` does.
   *Accept:* the turn is a tested `sable-core` function. *Check:* Core, Sunrise. *In game:* I-07.
@@ -92,9 +91,9 @@ Codec tasks follow `tests/golden/clientbound.rs`: a vector worked out from the J
   a ray along a block edge, and a zero-length ray. *Check:* Core.
 - [x] **M4-02 Crosshair.** Needs M4-01, M3-04. `client_pick` returns the plot-space block with the point in the world (D-21), so reach is
   measured from the eye as before. *Accept:* the ray and the look direction are tested in `sable-core`. *Check:* Core, Sunrise. *In game:* I-08.
-- [ ] **M4-03 Break, place and use blocks.** [BLOCKED] by B-11. Needs M4-02. Every packet has the right block and face already, so
-  breaking works. Use Item On also has the hit point, which has to be corrected as it leaves (D-21). The server works out the direction
-  and the overlap of a placed block itself. *Accept:* the correction is tested in `sable-protocol`. *Check:* Core, Sunrise. *In game:* I-08.
+- [x] **M4-03 Break, place and use blocks.** Needs M4-02. Every packet has the right block and face already. Use Item On also has the hit
+  point, which is corrected as it leaves (D-21). The server works out the direction and the overlap of a placed block itself.
+  *Accept:* the correction is tested in `sable-protocol`. *Check:* Core, Sunrise. *In game:* I-08.
 - [x] **M4-04 Outline and breaking overlay.** Needs M4-02. Both are drawn at the render pose (D-22). *Accept:* the lines, faces and cracks
   are tested in `sable-core`. *Check:* Core, Sunrise. *In game:* I-08.
 - [x] **M4-05 Choose the collision route.** Needs M2-01. Compare Sable's `SubLevelEntityCollision` with Sunrise's moving colliders
@@ -109,8 +108,7 @@ Codec tasks follow `tests/golden/clientbound.rs`: a vector worked out from the J
 - [x] **M4-08 Report position in plot space.** Needs M4-07. While the player stands on a sub-level, Move Player packets carry the plot-space position; they return
   to world space when it leaves. A mixin on `PositionSender::update` is preferred to cancelling and resending. *Accept:* the send
   decision is tested, including a sub-level removed under the player. *Check:* Core, Sunrise. *In game:* I-09.
-- [BLOCKED] **M4-09 Entity sub-level flag** (B-01). Use the trailing `bool` as `ClientPacketListenerMixin` does. *Accept:* tests for flag and position in every
-  combination. *Check:* Core, Sunrise. *In game:* I-07.
+- [x] **M4-09 Entity sub-level flag.** Not needed: entities move the same way with and without it (D-35).
 - [ ] **M4-10 Punch and attack.** Send `sable:punch_sub_level` under the conditions in `ClientSubLevelPunchHelper`, and attack entities on sub-levels.
   Done: the punch (D-31). Left: attacks. *Accept:* the vectors sent are tested for standing on the ground and on another
   sub-level. *Check:* Core, Sunrise. *In game:* I-10.
