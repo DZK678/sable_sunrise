@@ -147,5 +147,5 @@ The plan was to hide the faces between full blocks. That would put nearly every 
 faces that nobody can see. So `sable_core::blocks` leaves out whole blocks that opaque blocks enclose, and hides no single face.
 
 Known differences from Java: the faces between two blocks of glass or ice are visible, a block with several random models always
-has the same one, fluids are not drawn, and there is no ambient occlusion. M3-07 measures the speed and decides what is worth
-more work.
+has the same one, fluids are not drawn, there is no ambient occlusion, all sides of a block have the light of its brightest side,
+and all tinted faces of a block have the first tint. M3-07 measures the speed and decides what is worth more work.
