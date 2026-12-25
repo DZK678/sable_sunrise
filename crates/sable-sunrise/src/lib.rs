@@ -5,21 +5,22 @@
 //! only `cargo sunrise-mod` can resolve the bridge.
 
 pub mod bridge;
-mod inbox;
+mod connection;
 
-use inbox::Inbox;
+use connection::Connection;
 use mod_api::{
-    ClientHost, ClientPacketEvent, ClientPlayerLoggingInEvent, ClientPlayerLoggingOutEvent, Hooks,
+    ClientHost, ClientLevelLoadEvent, ClientPacketEvent, ClientPlayerLoggingInEvent,
+    ClientPlayerLoggingOutEvent, ClientTickPostEvent, Hooks,
 };
 use sable_core::session::Session;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 struct Mod {
-    session: Mutex<Session<Inbox>>,
+    session: Mutex<Session<Connection>>,
 }
 
 impl Mod {
-    fn session(&self) -> MutexGuard<'_, Session<Inbox>> {
+    fn session(&self) -> MutexGuard<'_, Session<Connection>> {
         self.session.lock().unwrap_or_else(PoisonError::into_inner)
     }
 }
@@ -47,11 +48,26 @@ impl Hooks for Mod {
         self.session().end();
     }
 
+    fn client_level_load(&self, _: &mut dyn ClientHost, _: &mut ClientLevelLoadEvent<'_>) {
+        if let Some(connection) = self.session().state() {
+            connection.enter_dimension();
+        }
+    }
+
     fn client_packet(&self, _: &mut dyn ClientHost, event: &mut ClientPacketEvent<'_>) {
         if let Some(payload) = &event.packet.custom_payload
-            && let Some(inbox) = self.session().state()
+            && let Some(connection) = self.session().state()
         {
-            inbox.receive(payload.channel, payload.data);
+            connection.receive(payload.channel, payload.data);
+        }
+    }
+
+    fn client_tick_post(&self, host: &mut dyn ClientHost, _: &mut ClientTickPostEvent) {
+        if let Some(rate) = host.tick_rate()
+            && let Some(connection) = self.session().state()
+        {
+            // Vanilla allows no rate below one.
+            connection.tick(1000.0 / f64::from(rate.tick_rate).max(1.0));
         }
     }
 }
