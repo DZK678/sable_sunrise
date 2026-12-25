@@ -1,6 +1,8 @@
 //! Byte vectors derived by hand from Sable 2.0.7's Java codecs, not captured from a server
 //! (DECISIONS.md, D-05). Each test names the Java it was derived from.
 
+mod wire_types;
+
 use sable_protocol::channel::{self, Flow};
 use sable_protocol::packet::{SnapshotInfo, UdpActivation};
 use sable_protocol::{DecodeError, Reader, Uuid};

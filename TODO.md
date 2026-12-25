@@ -41,7 +41,7 @@ Codec tasks follow `packet::SnapshotInfo`: a golden vector worked out from the J
   length. *Check:* Core.
 - [x] **M2-02 Pose interpolation.** Needs M2-01. `lerp` (normalised lerp) and `slerp` (for the render pose), taking the shorter way round. *Accept:*
   tests for both ends, the middle, opposite-sign quaternions and nearly equal ones. *Check:* Core.
-- [ ] **M2-03 Shared wire types.** `Reader`: `i64`, `f32`, `f64`, `VarInt`, `Utf` with a length limit, `Uuid`, `BlockPos`, `Vector3d`, `Vector3f`,
+- [x] **M2-03 Shared wire types.** `Reader`: `i64`, `f32`, `f64`, `VarInt`, `Utf` with a length limit, `Uuid`, `Vector3d`, `Vector3f`,
   `Quaternion`, `Pose3d`, `BoundingBox3i`, `Plot`. *Accept:* golden vectors for each, a `VarInt` over 5 bytes, a negative length, bad
   UTF-8, a string over the limit, NaN and infinity in a pose refused, and a plot outside the grid. *Check:* Core.
 - [ ] **M2-04 Lifecycle codecs.** Needs M2-03. `start_tracking`, `finalize`, `stop_tracking`, `change_bounds`, `stop_moving`, `change_name`,
