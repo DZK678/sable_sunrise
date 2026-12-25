@@ -87,7 +87,7 @@ Codec tasks follow `tests/golden/clientbound.rs`: a vector worked out from the J
 
 ## M4: Use and walk on sub-levels
 
-- [ ] **M4-01 Raycast.** Needs M3-01. `sable-core::raycast`: a ray against the world hit and each sub-level in its own space, nearest in world distance
+- [x] **M4-01 Raycast.** Needs M3-01. `sable-core::raycast`: a ray against the world hit and each sub-level in its own space, nearest in world distance
   wins. Blocks come through a trait. *Accept:* tests for a miss, a turned sub-level, a start inside a block, overlapping sub-levels,
   a ray along a block edge, and a zero-length ray. *Check:* Core.
 - [ ] **M4-02 Crosshair.** Needs M4-01, M3-04. `client_pick` returns the plot-space block. Its target is then measured from the eye in plot space (B-09), and a normal
