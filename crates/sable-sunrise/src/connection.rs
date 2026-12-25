@@ -3,6 +3,7 @@
 //! It is used on the game thread, in packet order (DECISIONS.md, D-11).
 
 use crate::chunks;
+use crate::entities::Entities;
 use crate::render::blocks::BlockRenderer;
 use mod_api::{ClientHost, WorldDrawContext};
 use sable_core::freeze::{Freeze, Step};
@@ -23,6 +24,7 @@ pub struct Connection {
     /// The dimension the last chunk was in.
     dimension: String,
     blocks: BlockRenderer,
+    entities: Entities,
     freeze: Freeze,
     logged: HashSet<String>,
     ticks: u32,
@@ -95,8 +97,9 @@ impl Connection {
     }
 
     /// Moves every sub-level on by one client tick.
-    pub fn tick(&mut self, ms_per_tick: f64, host: &dyn ClientHost) {
+    pub fn tick(&mut self, ms_per_tick: f64, host: &mut dyn ClientHost) {
         self.levels.tick(ms_per_tick);
+        self.entities.update(&self.levels, &self.dimension, host);
         self.blocks.update(&self.levels, &self.dimension, host);
         self.ticks = self.ticks.wrapping_add(1);
         if self.ticks.is_multiple_of(TRACE_INTERVAL) && trace_wanted() {

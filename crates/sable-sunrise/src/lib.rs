@@ -7,6 +7,7 @@
 pub mod bridge;
 pub mod chunks;
 mod connection;
+mod entities;
 mod render;
 
 use connection::Connection;

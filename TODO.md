@@ -79,9 +79,11 @@ Codec tasks follow `tests/golden/clientbound.rs`: a vector worked out from the J
 - [ ] **M3-07 Measure drawing.** Needs M3-05. Also what it costs that Sunrise meshes plot chunks in place (D-18). Frame time with ships of about 100, 1,000 and 10,000 blocks, and a list of visible differences from Java.
   *Accept:* results in DECISIONS.md. If the API falls short, `proposals/moving-sections.md` exists and the affected tasks
   are `[BLOCKED]` by B-08. *Check:* Sunrise. *In game:* I-06.
-- [ ] **M3-08 Position entities on sub-levels.** Needs M3-02. An entity whose position is in a plot is drawn at its world position and turned as Sable does.
+- [x] **M3-08 Position entities on sub-levels.** Needs M3-02. An entity whose position is in a plot is moved to its world position (D-20).
   Relative moves work without B-01. *Accept:* the choice of space is a tested `sable-core` function. *Check:* Core, Sunrise.
   *In game:* I-07.
+- [BLOCKED] **M3-09 Turn entities with their sub-level, and move item frames and paintings** (B-10). As `mixin/entity/entity_rendering/` does.
+  *Accept:* the turn is a tested `sable-core` function. *Check:* Core, Sunrise. *In game:* I-07.
 
 ## M4: Use and walk on sub-levels
 

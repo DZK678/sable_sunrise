@@ -14,6 +14,7 @@ pub mod playback;
 pub mod plot;
 pub mod pose;
 pub mod raycast;
+pub mod rider;
 pub mod session;
 pub mod snapshot;
 pub mod sublevel;
