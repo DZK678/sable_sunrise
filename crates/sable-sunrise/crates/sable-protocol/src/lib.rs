@@ -17,4 +17,4 @@ pub mod channel;
 pub mod packet;
 pub mod reader;
 
-pub use reader::{DecodeError, Reader};
+pub use reader::{DecodeError, Reader, Uuid};

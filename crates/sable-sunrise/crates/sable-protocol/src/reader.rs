@@ -2,6 +2,10 @@
 
 use std::fmt;
 
+/// A `java.util.UUID`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct Uuid(pub u128);
+
 /// Why a payload was refused.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DecodeError {
@@ -51,6 +55,11 @@ impl<'a> Reader<'a> {
     /// `ByteBuf.readInt`.
     pub fn i32(&mut self) -> Result<i32, DecodeError> {
         self.array().map(i32::from_be_bytes)
+    }
+
+    /// `FriendlyByteBuf.readUUID`: the high half first.
+    pub fn uuid(&mut self) -> Result<Uuid, DecodeError> {
+        self.array().map(|bytes| Uuid(u128::from_be_bytes(bytes)))
     }
 
     /// Refuses a payload with bytes left over, as the vanilla packet decoder does.
