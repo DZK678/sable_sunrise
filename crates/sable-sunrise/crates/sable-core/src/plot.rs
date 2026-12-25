@@ -15,7 +15,7 @@ pub const GRID_SIDE: i32 = 128;
 pub const GRID_ORIGIN: i32 = 10_000;
 
 /// A plot's position in the grid, each axis in `0..GRID_SIDE`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct PlotCoord {
     x: i32,
     z: i32,

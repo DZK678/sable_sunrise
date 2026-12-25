@@ -77,7 +77,8 @@ pub fn out_of_plot(position: Vec3, levels: &SubLevels) -> Option<Vec3> {
     Some(sub_level.pose().point_to_world(position))
 }
 
-pub(crate) fn plot_at(position: Vec3) -> Option<PlotCoord> {
+/// The plot that a point is in. `None` for a point in the world.
+pub fn plot_at(position: Vec3) -> Option<PlotCoord> {
     let [x, _, z] = position.map(|axis| axis.floor() as i32 >> 4);
     PlotCoord::from_chunk(x, z)
 }
