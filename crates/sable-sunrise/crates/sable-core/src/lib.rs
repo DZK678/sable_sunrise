@@ -4,6 +4,7 @@
 //! tested in seconds without the game. See `ARCHITECTURE.md`.
 #![forbid(unsafe_code)]
 
+pub mod blocks;
 pub mod chunks;
 pub mod collision;
 pub mod interpolation;

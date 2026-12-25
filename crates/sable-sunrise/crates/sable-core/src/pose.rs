@@ -51,6 +51,18 @@ impl Pose {
         let [x, y, z, w] = self.orientation;
         rotate([-x, -y, -z, w], world)
     }
+
+    /// How each block is turned: the top three rows of a transform, row by row. It moves nothing,
+    /// because the place of a block needs `f64`. That is `point_to_world` of its lowest corner.
+    pub fn block_transform(&self) -> [f32; 12] {
+        let [x, y, z] = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]
+            .map(|axis| self.direction_to_world(axis).map(|part| part as f32));
+        [
+            x[0], y[0], z[0], 0.0, //
+            x[1], y[1], z[1], 0.0, //
+            x[2], y[2], z[2], 0.0,
+        ]
+    }
 }
 
 /// `q * v * q⁻¹`, for a quaternion of any length but zero.
@@ -146,5 +158,25 @@ mod tests {
         assert_near(turned(longer).direction_to_world(v), expected, 1e-12);
         let length = |v: Vec3| v.iter().map(|axis| axis * axis).sum::<f64>();
         assert!((length(expected) - length(v)).abs() < 1e-12);
+    }
+
+    #[test]
+    fn a_block_is_whole_after_the_transform() {
+        let pose = Pose {
+            position: [100.0, 64.0, -7.5],
+            orientation: [0.1, -0.7, 0.3, 0.6],
+            rotation_point: [20_480_008.0, 70.0, 20_480_008.0],
+        };
+        let block = [20_480_011.0, 72.0, 20_480_003.0];
+        let origin = pose.point_to_world(block);
+        let rows = pose.block_transform();
+        for corner in [[1.0, 0.0, 0.0], [0.0, 1.0, 1.0], [1.0, 1.0, 1.0]] {
+            let turned = [0, 4, 8].map(|row| {
+                let parts = (0..3).map(|axis| f64::from(rows[row + axis]) * corner[axis]);
+                parts.sum::<f64>()
+            });
+            let expected = pose.point_to_world(add(block, corner));
+            assert_near(add(origin, turned), expected, 1e-6);
+        }
     }
 }

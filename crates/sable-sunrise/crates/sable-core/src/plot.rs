@@ -76,6 +76,22 @@ impl Bounds {
     pub fn max(self) -> [i32; 3] {
         self.max
     }
+
+    /// The blocks that are in both.
+    pub fn overlap(self, other: Self) -> Option<Self> {
+        let axes = [0, 1, 2];
+        Self::new(
+            axes.map(|axis| self.min[axis].max(other.min[axis])),
+            axes.map(|axis| self.max[axis].min(other.max[axis])),
+        )
+    }
+
+    /// Every block, x first.
+    pub fn blocks(self) -> impl Iterator<Item = [i32; 3]> {
+        let Self { min, max } = self;
+        let layers = (min[1]..=max[1]).flat_map(move |y| (min[2]..=max[2]).map(move |z| (y, z)));
+        layers.flat_map(move |(y, z)| (min[0]..=max[0]).map(move |x| [x, y, z]))
+    }
 }
 
 #[cfg(test)]
@@ -123,5 +139,16 @@ mod tests {
         assert_eq!(Bounds::new([0, 0, 0], [5, -1, 5]), None);
         // `BoundingBox3i.EMPTY`.
         assert_eq!(Bounds::new([i32::MAX; 3], [i32::MIN; 3]), None);
+    }
+
+    #[test]
+    fn an_overlap_is_the_blocks_in_both() {
+        let bounds = |min, max| Bounds::new(min, max).unwrap();
+        let here = bounds([0, 0, 0], [15, 15, 15]);
+        let there = bounds([14, -3, 15], [20, 0, 15]);
+        let both = here.overlap(there).unwrap();
+        assert_eq!(both, bounds([14, 0, 15], [15, 0, 15]));
+        assert!(both.blocks().eq([[14, 0, 15], [15, 0, 15]]));
+        assert_eq!(here.overlap(bounds([16, 0, 0], [17, 0, 0])), None);
     }
 }

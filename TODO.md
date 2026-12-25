@@ -68,9 +68,9 @@ Codec tasks follow `tests/golden/clientbound.rs`: a vector worked out from the J
 - [x] **M3-03 Keep plot chunks.** Needs M3-01. A mixin accepts chunks in the plot grid (D-18). They stay
   when the view moves, and go when the sub-level does or the dimension changes. *Accept:* the predicate is in `sable-core` and tested at plot edges. *Check:* Core, Sunrise.
   *In game:* I-03.
-- [ ] **M3-04 Draw blocks.** Needs M3-02, M3-03. `submit_custom_geometry` draws each block in the bounds with `draw_model_instances` at the render pose.
-  Hide faces between full blocks. Rebuild a section's list only when its blocks change. Subtract the origin in `f64`. *Accept:* the
-  3×4 transform and hidden faces come from tested `sable-core` functions. *Check:* Core, Sunrise. *In game:* I-04.
+- [x] **M3-04 Draw blocks.** Needs M3-02, M3-03. `submit_custom_geometry` draws each block in the bounds with `draw_model_instances` at the render pose.
+  Leave out blocks that opaque blocks enclose (D-19). Rebuild a section's list only when its blocks change. Subtract the origin in
+  `f64`. *Accept:* the 3×4 transform and the list of blocks come from tested `sable-core` functions. *Check:* Core, Sunrise. *In game:* I-04.
 - [ ] **M3-05 Light and tint.** Needs M3-04. Block light from the plot; sky light from the place in the world, as `sublevel/ClientSubLevel.java` does;
   biome tint. *Accept:* the light rule is tested in `sable-core`. *Check:* Core, Sunrise. *In game:* I-04.
 - [ ] **M3-06 Freeze the player until ready.** Needs M3-02. `sable:freeze_player` holds the player until the sub-level is finalized, then puts it at the
