@@ -398,3 +398,5 @@ Differences from Java:
 - Sub-levels that hang on the one the player sits on are in the way of the view from outside. Java finds such links through block entities
   (`getConnectedChain` in `SubLevelHelper.java`), which this mod does not read.
 - The view from a bed on a sub-level does not tilt.
+- With the game's minecart improvements experiment on, the view does not tilt while the cart moves along its rails. Sunrise does not run
+  `compute_camera_angles` then (`frame_camera` in `crates/sunrise-client-gameplay/src/game/interface/perspective.rs`).
