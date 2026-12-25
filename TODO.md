@@ -39,7 +39,7 @@ Codec tasks follow `packet::SnapshotInfo`: a golden vector worked out from the J
 - [x] **M2-01 Pose transforms.** `Pose`: point and direction, both ways. *Accept:* tests for identity, a 90° turn on each axis worked out by
   hand, a rotation point that is not the origin, a round trip within 1e-6 at plot coordinates, and a quaternion that is not quite unit
   length. *Check:* Core.
-- [ ] **M2-02 Pose interpolation.** Needs M2-01. `lerp` (normalised lerp) and `render_pose` (slerp), taking the shorter way round. *Accept:*
+- [x] **M2-02 Pose interpolation.** Needs M2-01. `lerp` (normalised lerp) and `slerp` (for the render pose), taking the shorter way round. *Accept:*
   tests for both ends, the middle, opposite-sign quaternions and nearly equal ones. *Check:* Core.
 - [ ] **M2-03 Shared wire types.** `Reader`: `i64`, `f32`, `f64`, `VarInt`, `Utf` with a length limit, `Uuid`, `BlockPos`, `Vector3d`, `Vector3f`,
   `Quaternion`, `Pose3d`, `BoundingBox3i`, `Plot`. *Accept:* golden vectors for each, a `VarInt` over 5 bytes, a negative length, bad
