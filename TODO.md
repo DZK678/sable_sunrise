@@ -131,7 +131,7 @@ Codec tasks follow `tests/golden/clientbound.rs`: a vector worked out from the J
   torch flames (D-27). *Check:* Sunrise.
 - [x] **M5-06 Rain, clouds and water.** Needs M3-05. No rain through a deck. Sable does nothing about clouds, and leaves "no water inside a
   hull" to other mods (D-29). *Check:* Sunrise.
-- [ ] **M5-07 Gizmo and debug views.** Needs M2-06, M2-07. *Check:* Sunrise.
+- [x] **M5-07 Gizmo and debug views.** Needs M2-06, M2-07 (D-30). *Check:* Core, Sunrise. *In game:* I-12.
 - [BLOCKED] **M5-08 Other mods' blocks** (B-05). Fallback appearance for unknown blocks, then stubs for Create and Aeronautics. *Check:* Sunrise.
 
 ## In-game checks
@@ -152,3 +152,4 @@ look for. The maintainer records the date and result.
 | I-09 | Walk, jump, sneak and stand on a moving, turning sub-level, then jump off | No sliding, no being sent back, speed kept on leaving | |
 | I-10 | Punch a small sub-level | It moves away from the player | |
 | I-11 | Block UDP in the firewall, join, then unblock it and join | Smooth movement both times; stderr says `receiving snapshots over UDP` only the second time | |
+| I-12 | As an operator, run `/sable engage_gizmo` and drag an arrow; then press F3 + B | The sub-level follows the mouse along that arrow; boxes appear around sub-levels | |

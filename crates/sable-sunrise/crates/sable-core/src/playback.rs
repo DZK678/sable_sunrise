@@ -91,6 +91,16 @@ impl PlaybackClock {
         self.last_playback
     }
 
+    /// How many ticks playback is behind the last tick from the server.
+    pub fn behind(&self) -> f64 {
+        f64::from(self.latest_tick) - self.playback
+    }
+
+    /// How many server ticks pass in each client tick.
+    pub fn speed(&self) -> f64 {
+        self.speed
+    }
+
     /// Whether the server has stopped sending snapshots, or never began.
     pub fn is_stopped(&self) -> bool {
         self.stopped
@@ -121,6 +131,8 @@ mod tests {
             assert_eq!(clock.playback_tick(), f64::from(tick) + 1.0 - DEFAULT_DELAY);
         }
         assert_eq!(clock.last_playback_tick(), clock.playback_tick() - 1.0);
+        assert_eq!(clock.behind(), DEFAULT_DELAY - 1.0);
+        assert_eq!(clock.speed(), 1.0);
     }
 
     /// How many ticks arrive before each client tick: none, then several at once, and so on.

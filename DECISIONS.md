@@ -291,3 +291,21 @@ Two things in the plan for this task are not in Sable 2.0.7:
 - It has no code for clouds.
 - It can keep water out of a hull, but only in regions that another mod marks through `WaterOcclusionContainer.addRegion`. Sable never
   calls that itself. It belongs to M5-08.
+
+### D-30: Gizmo mode is an empty screen, and debug views use the game's own switches
+
+`sable:enter_gizmo_mode` opens a screen that belongs to this mod and has nothing on it. That frees the mouse and shows the world behind.
+The arrows are drawn in the world, and the mouse is turned into a direction with the camera of that frame. Differences from Java:
+
+- The nearest arrow is taken, not the first in the list.
+- A sub-level is moved at most once a tick, because the server does not look more often.
+- Both picking and dragging start at the camera. Java drags from the player's eye, which is elsewhere in third person.
+- A sub-level cannot be dragged to a place more than 100 blocks from the camera. With the mouse almost along the plane of the arrow, a small
+  move would otherwise send it out of sight.
+
+The move goes out as a plain `custom_payload` packet. `send_payload_to_server` is only for channels that the game itself has negotiated, and
+here the bridge did that. The bridge passes the packet on unchanged. Punching (M4-10) can use the same way.
+
+The boxes of sub-levels appear with those of entities (F3 + B). The lines about playback are an entry of their own in the debug options and
+start off, since the game leaves that choice to the player. Two options for developers of Sable are left out: the borders of loaded chunks
+and the boxes of snapshots.

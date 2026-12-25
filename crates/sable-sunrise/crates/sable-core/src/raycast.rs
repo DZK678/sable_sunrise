@@ -167,7 +167,14 @@ pub fn look_direction([yaw, pitch]: [f32; 2]) -> Vec3 {
     [-yaw.sin() * level, -pitch.sin(), yaw.cos() * level]
 }
 
-fn corners(bounds: Bounds) -> Corners {
+/// The part of the way from one point to another at which it enters a box.
+pub(crate) fn enter_box(from: Vec3, to: Vec3, corners: Corners) -> Option<f64> {
+    let (part, _) = Ray::new(from, to)?.enter(corners)?;
+    Some(part)
+}
+
+/// The box that holds these blocks.
+pub fn corners(bounds: Bounds) -> Corners {
     let max = bounds.max().map(|axis| f64::from(axis) + 1.0);
     [bounds.min().map(f64::from), max]
 }

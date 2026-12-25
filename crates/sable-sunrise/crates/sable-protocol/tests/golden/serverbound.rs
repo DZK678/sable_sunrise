@@ -45,4 +45,7 @@ fn gizmo_move() {
     let expected = [&id.to_be_bytes()[..], &VECTOR_BYTES].concat();
     assert_eq!(gizmo_move.encode(), expected);
     assert_eq!(gizmo_move.channel(), channel::GIZMO_MOVE);
+
+    let packet = [&b"\x1asable:gizmo_move_sub_level"[..], &expected].concat();
+    assert_eq!(gizmo_move.packet_body(), packet);
 }

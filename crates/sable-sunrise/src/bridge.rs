@@ -1,6 +1,8 @@
 //! The boundary with `sunrise_neoforge_bridge`.
 
 use crate::udp;
+use mod_api::{ClientHost, Identifier, ServerboundPlayPacket};
+use sable_protocol::Serverbound;
 use sable_protocol::channel::{self, Channel, Flow};
 use std::sync::Once;
 use sunrise_neoforge_bridge::api::{self, ChannelFlow, ChannelSpec, PayloadAction};
@@ -30,4 +32,16 @@ pub fn register_channels() {
             });
         }
     });
+}
+
+/// Sends a payload to the server. `Err` says why it cannot.
+///
+/// The game knows nothing of Sable's channels, since only the bridge offers them. So this is a
+/// plain `custom_payload` packet, which the bridge passes on as it is.
+pub fn send(host: &mut dyn ClientHost, payload: &Serverbound) -> Result<(), String> {
+    let id = Identifier::parse("minecraft:custom_payload").ok();
+    let id = id.ok_or("the game does not know custom payloads")?;
+    let packet = ServerboundPlayPacket::new(id, payload.packet_body());
+    host.send_packet(packet)
+        .map_err(|error| format!("{error:?}"))
 }
