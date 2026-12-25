@@ -12,4 +12,5 @@ pub mod pose;
 pub mod raycast;
 pub mod session;
 pub mod snapshot;
+pub mod sublevel;
 pub mod vec3;

@@ -9,8 +9,8 @@ use std::collections::VecDeque;
 const KEPT_TICKS: f64 = 6.0;
 /// How far past the last pose the movement is extended, in ticks.
 const MAX_EXTENSION: f64 = 1.0;
-/// Most poses kept. The Java has no limit: this is over three seconds of snapshots, so only a server
-/// whose ticks run away from the playback point reaches it.
+/// Most poses kept. The Java has no limit. This is over three seconds of snapshots, so only a
+/// server whose ticks run away from the playback point reaches it.
 const MAX_POSES: usize = 64;
 
 /// The latest poses of one sub-level, in order of their server tick.
@@ -27,15 +27,41 @@ impl SnapshotBuffer {
         self.stopped = false;
         if let Err(index) = self.poses.binary_search_by_key(&tick, |(tick, _)| *tick) {
             self.poses.insert(index, (tick, pose));
-            if self.poses.len() > MAX_POSES {
-                self.poses.pop_front();
-            }
+            self.trim();
         }
+    }
+
+    fn trim(&mut self) {
+        let excess = self.poses.len().saturating_sub(MAX_POSES);
+        self.poses.drain(..excess);
     }
 
     /// The sub-level came to rest: do not extend its movement past the last pose.
     pub fn stop(&mut self) {
         self.stopped = true;
+    }
+
+    /// Gives a sub-level that broke off `parent` a past: where it was as a part of `parent`.
+    ///
+    /// `pose` is its pose in the plot space of `parent`. Without this it would stand still until
+    /// playback reaches its first own pose.
+    pub fn split_from(&mut self, parent: &Self, pose: &Pose) {
+        let first = self.poses.front().map_or(i32::MAX, |(tick, _)| *tick);
+        let past = parent.poses.iter().filter(|(tick, _)| *tick < first);
+        let past: Vec<_> = past
+            .map(|(tick, parent)| {
+                let pose = Pose {
+                    position: parent.point_to_world(pose.position),
+                    orientation: parent.orientation,
+                    rotation_point: pose.rotation_point,
+                };
+                (*tick, pose)
+            })
+            .collect();
+        for entry in past.into_iter().rev() {
+            self.poses.push_front(entry);
+        }
+        self.trim();
     }
 
     /// Drops the poses that are too old to matter at this playback point.
@@ -176,6 +202,40 @@ mod tests {
         assert_x(&buffer, 0.0, 2.0);
         buffer.forget_before(100.0);
         assert_eq!(buffer.sample(100.0), None);
+    }
+
+    #[test]
+    fn a_split_sub_level_moves_with_its_parent_before_the_split() {
+        let quarter_y = [0.0, 1.0, 0.0, 1.0];
+        let mut parent = SnapshotBuffer::default();
+        for tick in 8..12 {
+            let pose = Pose {
+                position: [f64::from(tick), 0.0, 0.0],
+                orientation: quarter_y,
+                rotation_point: [100.0, 0.0, 0.0],
+            };
+            parent.insert(tick, pose);
+        }
+        let mut child = buffer(&[(10, 50.0), (11, 51.0)]);
+        let in_parent = Pose {
+            position: [102.0, 0.0, 0.0],
+            orientation: [0.0, 0.0, 0.0, 1.0],
+            rotation_point: [7.0, 7.0, 7.0],
+        };
+        child.split_from(&parent, &in_parent);
+        // Two blocks along the parent's x, which the quarter turn makes -z.
+        let past = child.sample(8.0).unwrap();
+        let expected = [8.0, 0.0, -2.0];
+        for (actual, expected) in past.position.iter().zip(expected) {
+            assert!((actual - expected).abs() < 1e-9, "{past:?}");
+        }
+        // It is turned like its parent: a quarter turn about y has equal y and w.
+        let [x, y, z, w] = past.orientation;
+        assert!(y > 0.7 && (y - w).abs() < 1e-12 && [x, z] == [0.0; 2]);
+        assert_eq!(past.rotation_point, [7.0; 3]);
+        // Its own poses are not replaced.
+        assert_x(&child, 10.0, 50.0);
+        assert_x(&child, 11.0, 51.0);
     }
 
     #[test]

@@ -1,9 +1,10 @@
 //! The payloads themselves. Java paths are under `network/packets/`.
 
 use crate::channel::{self, Channel};
-use crate::reader::{DEFAULT_UTF_LIMIT, DecodeError, Reader, Uuid};
+use crate::reader::{DEFAULT_UTF_LIMIT, DecodeError, Reader};
 use sable_core::plot::{Bounds, PlotCoord};
 use sable_core::pose::Pose;
+use sable_core::sublevel::Uuid;
 
 /// A payload from the server.
 #[derive(Clone, Debug, PartialEq)]

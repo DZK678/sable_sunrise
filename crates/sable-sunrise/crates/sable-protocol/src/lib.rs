@@ -20,4 +20,5 @@ pub mod packet;
 pub mod reader;
 
 pub use packet::{Clientbound, Serverbound};
-pub use reader::{DecodeError, Reader, Uuid};
+pub use reader::{DecodeError, Reader};
+pub use sable_core::sublevel::Uuid;
