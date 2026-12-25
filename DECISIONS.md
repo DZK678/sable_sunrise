@@ -334,3 +334,15 @@ method at blocks near the player in each plot, so it covers every block. Here `s
 The maintainer approved this dependency. It is the first one from outside, and the SDK already uses the same version. The game writes
 `INFO` and above to `logs/latest.log`, with the module path in front of each line, and drops `DEBUG`. So the positions that
 `SABLE_SUNRISE_TRACE` asks for are `INFO` too.
+
+### D-34: Signs are drawn as blocks, with their text drawn over them
+
+A block's model from `block_state_model` already holds what the game draws for its block entity: a closed chest, a plain banner, a head. The
+game can also draw a block entity with its data at any place (`BlockEntityDrawContext::block_entity`), but it lends that context only while
+it draws an entity, and a sub-level is none. So only the text of signs is added, with `WorldDrawContext::text`. The places and the colours
+are those of the game, in `sable-core/src/signs.rs`.
+
+- Text is read again every 10 ticks, because nothing tells a mod that the data of a block entity changed.
+- Lids do not open, bells do not swing, banners have no patterns, and heads of players have no skin. Showing these needs a way to draw a block
+  entity in the world, so it is a proposal for Sunrise (B-12).
+- A line that is too long for the sign is not cut off. Players cannot write one, but commands can.

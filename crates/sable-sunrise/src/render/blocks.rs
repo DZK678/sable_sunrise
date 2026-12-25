@@ -1,6 +1,7 @@
 //! Draws the blocks of sub-levels as copies of their models (DECISIONS.md, D-19).
 
 use crate::ambience::emitter;
+use crate::render::signs::Sign;
 use mod_api::{
     BlockState, ClientHost, ColorResolver, HostBlockStates, Identifier, LevelRef, LightCoords,
     LightLayer, ModelInstance, ModelRef, Overlay, StandaloneModelsEvent, WorldDrawContext,
@@ -17,6 +18,8 @@ use std::collections::HashMap;
 
 /// Most sections to read in one tick, so that a large ship does not stop the game when it appears.
 const SECTIONS_PER_TICK: usize = 32;
+/// Signs are read again once in this many ticks, because nothing says when their text changes.
+const READ_SIGNS_TICKS: usize = 10;
 /// White, which changes no colour.
 const NO_TINT: u32 = 0xFFFF_FFFF;
 /// Our models of one face of a fluid, 1 × 1 at the lowest corner of a block.
@@ -50,6 +53,7 @@ pub struct BlockRenderer {
 #[derive(Default)]
 struct Rendered {
     blocks: DrawnBlocks<Tinted>,
+    signs: Vec<Sign>,
     /// The sky light where it is in the world.
     sky: u8,
     /// The colour of its water.
@@ -63,6 +67,7 @@ struct Tinted {
     /// The colour of its tinted faces, `0xAARRGGBB`.
     tint: u32,
     emitter: Option<Emitter>,
+    has_block_entity: bool,
 }
 
 /// What a block state looks like.
@@ -74,6 +79,8 @@ struct Look {
     fluid: Option<Fluid>,
     /// What it gives off.
     emitter: Option<Emitter>,
+    /// Whether it can be a sign.
+    has_block_entity: bool,
 }
 
 impl BlockRenderer {
@@ -122,6 +129,14 @@ impl BlockRenderer {
             let blocks = &mut rendered.blocks;
             blocks.update(bounds, chunks, &mut budget, &mut view);
             blocks.relight(self.ticks, &mut view);
+            if self.ticks.is_multiple_of(READ_SIGNS_TICKS) {
+                let signs = blocks.iter().filter(|it| it.state.has_block_entity);
+                let signs = signs.filter_map(|it| {
+                    let state = it.state.state;
+                    Sign::read(host, level, it.position, state, it.light)
+                });
+                rendered.signs = signs.collect();
+            }
             if let Some(bounds) = bounds {
                 let sky = |position| view.brightness(LightLayer::Sky, position, 15);
                 rendered.sky = sky_over(sub_level.pose(), bounds, sky);
@@ -147,7 +162,13 @@ impl BlockRenderer {
     }
 
     /// Draws every sub-level where it is a fraction of the way from the last tick to this one.
-    pub fn draw(&self, levels: &SubLevels, partial_tick: f64, draw: &mut dyn WorldDrawContext) {
+    pub fn draw(
+        &self,
+        levels: &SubLevels,
+        partial_tick: f64,
+        camera: Vec3,
+        draw: &mut dyn WorldDrawContext,
+    ) {
         // One call for each model takes far fewer draw calls than one for each block.
         let mut copies: HashMap<BlockState, Vec<ModelInstance>> = HashMap::new();
         let mut fluids: HashMap<(Liquid, Plane), Vec<ModelInstance>> = HashMap::new();
@@ -168,6 +189,9 @@ impl BlockRenderer {
                 let Tinted { state, tint, .. } = block.state;
                 let copy = ModelInstance::new(origin, transform, tint, light, Overlay::NONE);
                 copies.entry(state).or_default().push(copy);
+            }
+            for sign in &rendered.signs {
+                sign.draw(&pose, rendered.sky, camera, draw);
             }
             for face in rendered.blocks.fluids() {
                 let origin = pose.point_to_world(face.corner());
@@ -240,11 +264,11 @@ impl PlotView for LevelView<'_> {
         // A model copy has one tint, so all tinted faces get the first.
         let tint = self.host.block_tint_color(state, 0, position);
         let tint = tint.map_or(NO_TINT, |rgb| 0xFF00_0000 | rgb);
-        let emitter = look.emitter;
         let state = Tinted {
             state,
             tint,
-            emitter,
+            emitter: look.emitter,
+            has_block_entity: look.has_block_entity,
         };
         let opaque = look.opaque;
         Some(Block { state, opaque })
@@ -264,12 +288,13 @@ impl PlotView for LevelView<'_> {
 
 fn look_of(state: BlockState, host: &dyn ClientHost) -> Look {
     let model = host.render_assets().block_state_model(state).ok();
-    let opaque = host.block_states().is_solid_render(state);
+    let states = host.block_states();
     Look {
         model,
-        opaque: opaque.unwrap_or(false),
+        opaque: states.is_solid_render(state).unwrap_or(false),
         fluid: fluid_in(state, host),
         emitter: emitter(state, host),
+        has_block_entity: states.has_block_entity(state).unwrap_or(false),
     }
 }
 

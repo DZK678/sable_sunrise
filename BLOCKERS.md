@@ -59,3 +59,11 @@ of a sub-level that is wrong (DECISIONS.md, D-21), and the server ignores a use 
 repaired from the packet, because it is 20 million blocks off and an `f32`. Sunrise has no hook that changes a packet, and
 `remote_use_item_on` takes no mixin. PR 17 lets an addon replace a packet's data in the bridge. This mod then puts in the point it
 found when it picked the block.
+
+## B-12
+
+**Block entities on a sub-level are drawn at rest.** Lids stay closed, banners have no patterns and heads of players have no skin (DECISIONS.md,
+D-34). `BlockEntityDrawContext::block_entity` draws a block entity with its data at any pose, but Sunrise lends that context only while
+it draws an entity.
+
+- **Proposal:** `proposals/world-block-entity-draw.md`, for the maintainer to review. It is not sent.
