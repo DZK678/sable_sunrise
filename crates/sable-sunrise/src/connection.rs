@@ -5,6 +5,7 @@
 use crate::chunks;
 use crate::render::blocks::BlockRenderer;
 use mod_api::{ClientHost, WorldDrawContext};
+use sable_core::freeze::{Freeze, Step};
 use sable_core::sublevel::SubLevels;
 use sable_protocol::Clientbound;
 use sable_protocol::channel;
@@ -22,6 +23,7 @@ pub struct Connection {
     /// The dimension the last chunk was in.
     dimension: String,
     blocks: BlockRenderer,
+    freeze: Freeze,
     logged: HashSet<String>,
     ticks: u32,
 }
@@ -39,6 +41,7 @@ impl Connection {
         self.log_once(format!("receiving {id}"));
         // One bad payload costs only itself.
         match Clientbound::decode(channel, payload) {
+            Ok(Some(Clientbound::FreezePlayer(id, anchor))) => self.freeze.start(id, anchor),
             Ok(Some(payload)) => {
                 if let Err(error) = payload.apply(&mut self.levels) {
                     self.log_once(format!("dropped part of a payload on {id}: {error}"));
@@ -79,6 +82,16 @@ impl Connection {
     /// Draws every sub-level.
     pub fn draw(&self, partial_tick: f64, draw: &mut dyn WorldDrawContext) {
         self.blocks.draw(&self.levels, partial_tick, draw);
+    }
+
+    /// Whether the player is held still.
+    pub fn holds_player(&self) -> bool {
+        self.freeze.holds()
+    }
+
+    /// What to do with the player, who is about to tick.
+    pub fn player_tick(&mut self) -> Step {
+        self.freeze.tick(&self.levels)
     }
 
     /// Moves every sub-level on by one client tick.

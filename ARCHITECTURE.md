@@ -101,7 +101,7 @@ Java paths are under `common/src/main/java/dev/ryanhcode/sable/`. Rust paths mar
 | `sublevel/ClientSubLevel`, `api/sublevel/ClientSubLevelContainer`, `mixin/plot/container/` | Tracked sub-levels | *core* `sublevel.rs`, `state.rs` | M3 |
 | `mixin/plot/ClientChunkCacheMixin`, `mixin/plot/lighting/` | Plot chunks and light | `mixins/`, `chunks.rs` | M3 |
 | `mixin/plot/MinecraftMixin` | Tick order | `lib.rs` hooks | M3 |
-| `mixin/player_freezing/` | Hold the player until its sub-level is ready | `player.rs` | M3 |
+| `mixin/player_freezing/` | Hold the player until its sub-level is ready | *core* `freeze.rs` | M3 |
 | `mixin/player_standup/` | Whether the player fits when it stands up under a sub-level | `player.rs` | M4 |
 | `sublevel/render/vanilla/`, `sublevel/render/dispatcher/`, `mixin/sublevel_render/` | Drawing blocks | `render/blocks.rs` | M3 |
 | `mixin/sublevel_render/block_entity_render/`, NeoForge `mixin/block_entity_visible/` | Drawing block entities | `render/block_entities.rs` | M5 |

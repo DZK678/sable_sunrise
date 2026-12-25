@@ -7,6 +7,7 @@
 pub mod blocks;
 pub mod chunks;
 pub mod collision;
+pub mod freeze;
 pub mod interpolation;
 pub mod light;
 pub mod playback;
