@@ -48,7 +48,7 @@ Codec tasks follow `tests/golden/clientbound.rs`: a vector worked out from the J
   `recently_split`, `freeze_player`. *Accept:* golden vectors, with and without a name. *Check:* Core.
 - [x] **M2-05 Snapshot codec.** Needs M2-03. *Accept:* golden vectors with 0, 1 and 2 entries; a count larger than the bytes left is an error
   before anything is allocated. *Check:* Core.
-- [ ] **M2-06 Serverbound writers.** Needs M2-03. `punch_sub_level` and `gizmo_move_sub_level`. *Accept:* the bytes written equal the golden
+- [x] **M2-06 Serverbound writers.** Needs M2-03. `punch_sub_level` and `gizmo_move_sub_level`. *Accept:* the bytes written equal the golden
   vectors, with negative block coordinates. *Check:* Core.
 - [x] **M2-07 Configuration payloads.** Needs M2-03. `enter_gizmo_mode` is decoded. `dimension_physics`, `floating_material` and `physics_property`
   are passed over unread (D-17). *Accept:* tested in `tests/golden/clientbound.rs`. *Check:* Core.
