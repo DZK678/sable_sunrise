@@ -5,6 +5,7 @@
 use crate::chunks;
 use crate::entities::Entities;
 use crate::pick::{self, LevelShapes};
+use crate::places;
 use crate::player;
 use crate::render::blocks::BlockRenderer;
 use crate::render::target::TargetRenderer;
@@ -110,6 +111,7 @@ impl Connection {
     /// Forgets every sub-level, because the dimension or the connection ends.
     pub fn forget_sub_levels(&mut self) {
         self.levels.clear();
+        places::update(&self.levels);
         self.targets = TargetRenderer::default();
         self.walker = Walker::default();
         chunks::drop_all(self.levels.take_released());
@@ -275,6 +277,7 @@ impl Connection {
     /// Moves every sub-level on by one client tick, before the game ticks.
     pub fn move_sub_levels(&mut self, ms_per_tick: f64) {
         self.levels.tick(ms_per_tick);
+        places::update(&self.levels);
     }
 
     /// Does the rest of a client tick, after the game has ticked.

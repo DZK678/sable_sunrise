@@ -253,3 +253,11 @@ payload, and both go into the same buffers, which sort by tick. So it does not m
   crosshair starts at the same place.
 - `camera_distance` keeps the third-person camera from going through sub-levels.
 - Sable's own camera types, and the view that tilts with the sub-level, are only for players in a seat. They wait for M5-02.
+
+### D-27: Sounds and particles start in the world, and stay there
+
+The server and the game's own block code start them in plots. `play_sound` moves a sound to where its sub-level is at that moment. A long
+sound does not follow the sub-level afterwards, because a live refresh can change only volume and pitch.
+
+The poses are copied once a tick into `places.rs`. A mixin and the particle engine have no access to the connection, and its lock could be
+held when they run.

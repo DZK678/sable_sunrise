@@ -9,6 +9,7 @@ pub mod chunks;
 mod connection;
 mod entities;
 mod pick;
+pub mod places;
 pub mod player;
 mod render;
 mod settings;
@@ -21,9 +22,10 @@ use mod_api::{
     ClientPacketEvent, ClientPickEvent, ClientPlayerLoggingInEvent, ClientPlayerLoggingOutEvent,
     ClientReloadHost, ClientResourcesReloadedEvent, ClientTickPostEvent, ClientTickPreEvent,
     EntityMoveEvent, Flow, Hooks, HostSide, LivingTravelMovedEvent, LoopContext, LoopSide,
-    MoveCause, MovementInput, MovementInputUpdateEvent, PlayerStaysOnGroundSurfaceEvent,
-    PlayerTickPostEvent, PlayerTickPreEvent, RegisterRenderPipelinesEvent, Registrar,
-    RegistrationContext, RenderFramePreEvent, SubmitCustomGeometryEvent,
+    MoveCause, MovementInput, MovementInputUpdateEvent, PlaySoundEvent,
+    PlayerStaysOnGroundSurfaceEvent, PlayerTickPostEvent, PlayerTickPreEvent,
+    RegisterRenderPipelinesEvent, Registrar, RegistrationContext, RenderFramePreEvent,
+    SubmitCustomGeometryEvent,
 };
 use sable_core::freeze::Step;
 use sable_core::session::Session;
@@ -311,6 +313,15 @@ impl Hooks for Mod {
             if let Some(room) = room {
                 event.distance = room as f32;
             }
+        }
+    }
+
+    // The server plays sounds of a sub-level in its plot.
+    fn play_sound(&self, _: &mut dyn ClientHost, event: &mut PlaySoundEvent<'_>) {
+        if let Some(sound) = event.sound.as_mut().filter(|sound| !sound.relative)
+            && let Some(pose) = places::pose_at(sound.position)
+        {
+            sound.position = pose.point_to_world(sound.position);
         }
     }
 
