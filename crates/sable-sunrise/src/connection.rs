@@ -11,7 +11,10 @@ use crate::render::target::TargetRenderer;
 use mod_api::{ClientHost, CrosshairTarget, PlayerRef, WorldDrawContext};
 use sable_core::freeze::{Freeze, Step};
 use sable_core::plot::PlotCoord;
+use sable_core::pose::Pose;
+use sable_core::rider;
 use sable_core::sublevel::SubLevels;
+use sable_core::vec3::Vec3;
 use sable_core::walker::{End, Walker};
 use sable_protocol::Clientbound;
 use sable_protocol::channel;
@@ -145,6 +148,16 @@ impl Connection {
     /// Whether the player is held still.
     pub fn holds_player(&self) -> bool {
         self.freeze.holds()
+    }
+
+    /// Where to put the player, if the server has put them into a plot.
+    pub fn out_of_plot(&self, position: Vec3) -> Option<Vec3> {
+        rider::out_of_plot(position, &self.levels)
+    }
+
+    /// What takes the player's position into a plot for the server.
+    pub fn reported_with(&self, feet: Vec3) -> Option<Pose> {
+        self.walker.reported_with(feet, &self.levels)
     }
 
     /// What to do with the player, who is about to tick.

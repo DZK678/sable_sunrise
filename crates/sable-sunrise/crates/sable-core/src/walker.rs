@@ -11,7 +11,9 @@
 //! `mixin/entity/entity_sublevel_collision/`.
 
 use crate::collision::{Body, Obstacle, Outcome, collide};
+use crate::pose::Pose;
 use crate::raycast::Shapes;
+use crate::rider::plot_at;
 use crate::sublevel::{SubLevels, Uuid};
 use crate::vec3::{Vec3, add, dot, length, sub};
 
@@ -71,6 +73,19 @@ impl Walker {
     /// The sub-level that carries the player. That goes on during a jump.
     pub fn riding(&self) -> Option<Uuid> {
         self.riding
+    }
+
+    /// The pose to take the player's position into the plot with, before it goes to the server. The
+    /// server learns only from the plot which sub-level the player rides. `None` leaves it in the
+    /// world.
+    ///
+    /// Java: `player/LocalPlayerMixin.java` in `mixin/entity/entities_stick_sublevels/`.
+    pub fn reported_with(&self, feet: Vec3, levels: &SubLevels) -> Option<Pose> {
+        let riding = self.riding?;
+        let (plot, ridden) = levels.iter().find(|(_, it)| it.id == riding)?;
+        let pose = *ridden.pose();
+        // Next to the plot of a very large sub-level there is another plot.
+        (plot_at(pose.point_to_local(feet)) == Some(plot)).then_some(pose)
     }
 
     /// Looks around before the player moves. `velocity` is about how far they will.
@@ -198,7 +213,6 @@ fn drag(velocity: Vec3, hit_wall: bool, state: State) -> Vec3 {
 mod tests {
     use super::*;
     use crate::plot::{Bounds, PlotCoord};
-    use crate::pose::Pose;
     use crate::raycast::Corners;
     use crate::sublevel::SubLevel;
 
@@ -313,7 +327,7 @@ mod tests {
     }
 
     fn on_deck() -> Vec3 {
-        [f64::from(PLOT) + 2.7, 1.0, f64::from(PLOT) - 1.8]
+        [f64::from(PLOT) + 2.7, 1.0, f64::from(PLOT) + 1.8]
     }
 
     #[test]
@@ -364,6 +378,35 @@ mod tests {
         }
         assert!(game.body.on_ground);
         assert_eq!([game.motion[0], game.motion[2]], [0.0; 2]);
+    }
+
+    #[test]
+    fn the_server_is_told_the_place_in_the_plot_during_a_ride() {
+        let mut game = Game::new(on_deck());
+        let report = |game: &Game| {
+            let pose = game.walker.reported_with(game.body.feet, &game.levels);
+            pose.map(|pose| pose.point_to_local(game.body.feet))
+        };
+        assert_eq!(report(&game), None);
+        game.tick();
+        let start = game.place();
+        for _ in 0..20 {
+            game.tick();
+            let off = sub(report(&game).unwrap(), start);
+            assert!(length(off) < 1e-3, "{off:?}");
+        }
+        // In a jump too.
+        game.velocity[1] = 0.42;
+        assert!(!game.tick().on_sub_level);
+        assert!(report(&game).unwrap()[1] > 1.3);
+        // Not if they are so far away that it would be another plot.
+        let far = add(game.body.feet, [4000.0, 0.0, 0.0]);
+        assert_eq!(game.walker.reported_with(far, &game.levels), None);
+        // And no longer once the sub-level is gone, even before the next tick.
+        game.levels.stop(plot()).unwrap();
+        assert_eq!(report(&game), None);
+        game.tick();
+        assert_eq!(report(&game), None);
     }
 
     #[test]

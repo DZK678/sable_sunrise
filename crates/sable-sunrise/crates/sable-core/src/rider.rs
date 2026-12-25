@@ -68,7 +68,16 @@ impl Rider {
     }
 }
 
-fn plot_at(position: Vec3) -> Option<PlotCoord> {
+/// Where a point in the plot of a sub-level is in the world. `None` for any other point.
+///
+/// The server can put the player into a plot too. Java: `ClientPacketListenerMixin.java` in
+/// `mixin/entity/entity_rotations_and_riding/`.
+pub fn out_of_plot(position: Vec3, levels: &SubLevels) -> Option<Vec3> {
+    let sub_level = levels.get(plot_at(position)?)?;
+    Some(sub_level.pose().point_to_world(position))
+}
+
+pub(crate) fn plot_at(position: Vec3) -> Option<PlotCoord> {
     let [x, _, z] = position.map(|axis| axis.floor() as i32 >> 4);
     PlotCoord::from_chunk(x, z)
 }
@@ -78,6 +87,15 @@ mod tests {
     use super::*;
     use crate::pose::Pose;
     use crate::sublevel::{SubLevel, Uuid};
+
+    #[test]
+    fn a_point_in_a_plot_has_a_place_in_the_world() {
+        let levels = levels([5.0, 70.0, -5.0]);
+        let point = [MIDDLE[0] + 1.0, MIDDLE[1] + 2.0, MIDDLE[2]];
+        assert_eq!(out_of_plot(point, &levels), Some([4.0, 72.0, -5.0]));
+        assert_eq!(out_of_plot([4.0, 72.0, -5.0], &levels), None);
+        assert_eq!(out_of_plot(point, &SubLevels::default()), None);
+    }
 
     /// The point that the sub-level turns about.
     const MIDDLE: Vec3 = [20_481_000.0, 100.0, 20_481_000.0];
