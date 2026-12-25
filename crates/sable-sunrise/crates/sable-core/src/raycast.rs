@@ -7,7 +7,7 @@
 use crate::plot::{Bounds, PlotCoord};
 use crate::pose::Pose;
 use crate::sublevel::{SubLevel, SubLevels};
-use crate::vec3::{Vec3, add, scale, sub};
+use crate::vec3::{Vec3, add, distance, scale, sub};
 
 /// Coordinates past this are wrong. It also keeps block positions inside `i32`.
 const FAR: f64 = 1e9;
@@ -60,7 +60,7 @@ impl Ray {
     fn new(from: Vec3, to: Vec3) -> Option<Self> {
         let known = from.iter().chain(&to).all(|axis| axis.abs() < FAR);
         let way = sub(to, from);
-        let length = way[0].hypot(way[1]).hypot(way[2]);
+        let length = distance(from, to);
         (known && length > SHORTEST).then_some(Self { from, way, length })
     }
 
@@ -157,6 +157,13 @@ pub fn cast_sub_levels(
     });
     let near = hits.filter(|(_, hit)| hit.distance < limit);
     near.min_by(|(_, a), (_, b)| a.distance.total_cmp(&b.distance))
+}
+
+/// Where a player looks, from the yaw and pitch in degrees. Its length is 1.
+pub fn look_direction([yaw, pitch]: [f32; 2]) -> Vec3 {
+    let (yaw, pitch) = (f64::from(yaw).to_radians(), f64::from(pitch).to_radians());
+    let level = pitch.cos();
+    [-yaw.sin() * level, -pitch.sin(), yaw.cos() * level]
 }
 
 fn corners(bounds: Bounds) -> Corners {
@@ -314,5 +321,15 @@ mod tests {
         let ends = [[0.0, 5.0, 0.0], [20.0, 5.0, 0.0]];
         assert_eq!(look(ends[0], ends[1]), Some(plots[1]));
         assert_eq!(look(ends[1], ends[0]), Some(plots[0]));
+    }
+
+    #[test]
+    fn the_player_looks_as_in_the_game() {
+        assert_near(look_direction([0.0, 0.0]), [0.0, 0.0, 1.0]);
+        assert_near(look_direction([90.0, 0.0]), [-1.0, 0.0, 0.0]);
+        assert_near(look_direction([180.0, 0.0]), [0.0, 0.0, -1.0]);
+        assert_near(look_direction([37.0, 90.0]), [0.0, -1.0, 0.0]);
+        let half = std::f64::consts::FRAC_1_SQRT_2;
+        assert_near(look_direction([-90.0, -45.0]), [half, half, 0.0]);
     }
 }

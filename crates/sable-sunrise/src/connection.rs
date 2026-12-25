@@ -4,8 +4,9 @@
 
 use crate::chunks;
 use crate::entities::Entities;
+use crate::pick;
 use crate::render::blocks::BlockRenderer;
-use mod_api::{ClientHost, WorldDrawContext};
+use mod_api::{ClientHost, CrosshairTarget, WorldDrawContext};
 use sable_core::freeze::{Freeze, Step};
 use sable_core::sublevel::SubLevels;
 use sable_protocol::Clientbound;
@@ -84,6 +85,18 @@ impl Connection {
     /// Draws every sub-level.
     pub fn draw(&self, partial_tick: f64, draw: &mut dyn WorldDrawContext) {
         self.blocks.draw(&self.levels, partial_tick, draw);
+    }
+
+    /// What the crosshair points at, if the game has `found` this without sub-levels.
+    pub fn pick(
+        &self,
+        host: &dyn ClientHost,
+        eye: [f64; 3],
+        partial_tick: f64,
+        found: Option<CrosshairTarget>,
+    ) -> Option<CrosshairTarget> {
+        let (levels, dimension) = (&self.levels, &self.dimension);
+        pick::target(levels, dimension, host, eye, partial_tick, found).or(found)
     }
 
     /// Whether the player is held still.

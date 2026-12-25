@@ -160,3 +160,12 @@ right. The server is not told, and relative moves still work: Sunrise counts the
   the length of a step, and eases in plot space instead.
 - An entity that comes onto a sub-level is out of sight for up to three ticks, until the game has eased it into the plot.
 - It does not tilt with the sub-level (B-10).
+
+### D-21: A crosshair target has its block in the plot and its point in the world
+
+`accept_client_pick` refuses a target whose point is past the player's reach, and takes no mixin. It does not compare the point with
+the block. So `client_pick` returns the plot-space block, state and face, but the point in world space. Reach, and the choice
+between a block and an entity, are then right without any patch.
+
+- Sunrise sends the point in Use Item On relative to the block, which is wrong for such a target. M4-03 corrects the packet.
+- The outline and the breaking overlay are drawn at the block, so in the plot. M4-04 draws them on the sub-level.

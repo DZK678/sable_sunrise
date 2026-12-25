@@ -13,7 +13,7 @@ Bridge paths are in `sunrise-neoforge-bridge` at `636848e`; Sunrise paths are at
 | [B-06](#b-06) | Bridge | Other players, metadata, passengers and block entities are dropped | M5-02, M5-04 | not sent |
 | [B-07](#b-07) | Bridge | One packet it cannot translate ends the session | robustness | not sent |
 | [B-08](#b-08) | Sunrise | No terrain meshing at a moving pose | nothing yet | none; see M3-07 |
-| [B-09](#b-09) | Sunrise | A mod's crosshair target is refused past reach | nothing; mixin planned | none |
+| [B-09](#b-09) | Sunrise | A mod's crosshair target is refused past reach | nothing; solved by D-21 | none |
 | [B-10](#b-10) | Sunrise | A mod cannot move an item frame or painting, or turn an entity as it is drawn | M3-09 | proposal written, not sent |
 
 ## B-01
@@ -73,7 +73,8 @@ for the maintainer and block the affected tasks.
 
 **`client_pick` cannot return a plot-space block.** `accept_client_pick` (`crates/sunrise-client-gameplay/src/game/native_hooks/client_pick_client.rs:132`)
 refuses a hit farther from the eye than block reach, and turns it into a miss. A plot-space point is about 20 million blocks
-away. M4-02 plans a `RETURN` mixin there that measures in plot space for targets this mod produced.
+away. The function takes no mixin, but it measures only to the point and not to the block. So this mod gives the point in the
+world (DECISIONS.md, D-21).
 
 ## B-10
 
