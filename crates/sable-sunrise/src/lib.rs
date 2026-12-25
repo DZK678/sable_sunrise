@@ -25,7 +25,7 @@ use mod_api::{
     LivingTravelMovedEvent, LoopContext, LoopSide, MoveCause, MovementInput,
     MovementInputUpdateEvent, PlaySoundEvent, PlayerStaysOnGroundSurfaceEvent, PlayerTickPostEvent,
     PlayerTickPreEvent, RegisterRenderPipelinesEvent, Registrar, RegistrationContext,
-    RenderFramePreEvent, SubmitCustomGeometryEvent,
+    RenderFramePreEvent, StandaloneModelsEvent, SubmitCustomGeometryEvent,
 };
 use sable_core::freeze::Step;
 use sable_core::session::Session;
@@ -89,6 +89,10 @@ impl Hooks for Mod {
         event: &mut RegisterRenderPipelinesEvent<'_>,
     ) {
         render::target::register(event);
+    }
+
+    fn standalone_models(&self, _: &RegistrationContext, event: &mut StandaloneModelsEvent<'_>) {
+        render::blocks::register(event);
     }
 
     fn client_player_logging_in(&self, _: &mut dyn ClientHost, _: &mut ClientPlayerLoggingInEvent) {

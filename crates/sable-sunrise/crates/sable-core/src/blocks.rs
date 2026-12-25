@@ -3,6 +3,7 @@
 //! The blocks are read again only where something changed, a section of 16 × 16 × 16 at a time.
 
 use crate::chunks::Chunk;
+use crate::fluids::{self, Fluid, FluidFace};
 use crate::light::Light;
 use crate::plot::Bounds;
 use std::collections::HashMap;
@@ -41,6 +42,11 @@ pub trait PlotView {
 
     /// The light at a position.
     fn light(&mut self, position: [i32; 3]) -> Light;
+
+    /// The fluid at a position, which can be in a block, such as a fence under water.
+    fn fluid(&mut self, _position: [i32; 3]) -> Option<Fluid> {
+        None
+    }
 }
 
 /// A block to draw.
@@ -65,6 +71,7 @@ struct Section<S> {
     /// The part of it that was read.
     area: Bounds,
     drawn: Vec<Drawn<S>>,
+    fluids: Vec<FluidFace>,
 }
 
 impl<S> Default for DrawnBlocks<S> {
@@ -80,6 +87,11 @@ impl<S: Copy> DrawnBlocks<S> {
         self.sections.values().flat_map(|section| &section.drawn)
     }
 
+    /// Every face of a fluid to draw.
+    pub fn fluids(&self) -> impl Iterator<Item = &FluidFace> {
+        self.sections.values().flat_map(|section| &section.fluids)
+    }
+
     /// A chunk arrived. It and the sides of the chunks around it must be read again.
     pub fn chunk_changed(&mut self, (x, z): Chunk) {
         self.sections
@@ -90,7 +102,11 @@ impl<S: Copy> DrawnBlocks<S> {
     pub fn block_changed(&mut self, position: [i32; 3]) {
         self.sections.remove(&section_of(position));
         for step in NEIGHBOURS {
-            self.sections.remove(&section_of(neighbour(position, step)));
+            let beside = neighbour(position, step);
+            self.sections.remove(&section_of(beside));
+            // A fluid stands higher under more of it, which the one beside it can see.
+            let below = neighbour(beside, [0, -1, 0]);
+            self.sections.remove(&section_of(below));
         }
     }
 
@@ -112,8 +128,15 @@ impl<S: Copy> DrawnBlocks<S> {
                 return;
             }
             *budget -= 1;
-            let drawn = visible_blocks(area, view);
-            self.sections.insert(at, Section { area, drawn });
+            let section = Section {
+                area,
+                drawn: visible_blocks(area, view),
+                fluids: area
+                    .blocks()
+                    .flat_map(|at| fluids::faces(at, view))
+                    .collect(),
+            };
+            self.sections.insert(at, section);
         }
     }
 
@@ -121,8 +144,13 @@ impl<S: Copy> DrawnBlocks<S> {
     pub fn relight(&mut self, tick: usize, view: &mut impl PlotView<State = S>) {
         let first = tick % RELIGHT_TICKS;
         let due = self.sections.values_mut().skip(first);
-        for block in due.step_by(RELIGHT_TICKS).flat_map(|it| &mut it.drawn) {
-            block.light = light_around(block.position, view);
+        for section in due.step_by(RELIGHT_TICKS) {
+            for block in &mut section.drawn {
+                block.light = light_around(block.position, view);
+            }
+            for face in &mut section.fluids {
+                face.light = light_around(face.position, view);
+            }
         }
     }
 }
@@ -131,7 +159,7 @@ fn section_of(position: [i32; 3]) -> [i32; 3] {
     position.map(|axis| axis >> 4)
 }
 
-fn neighbour(position: [i32; 3], step: [i32; 3]) -> [i32; 3] {
+pub(crate) fn neighbour(position: [i32; 3], step: [i32; 3]) -> [i32; 3] {
     [0, 1, 2].map(|axis| position[axis] + step[axis])
 }
 
@@ -184,7 +212,7 @@ fn visible_blocks<V: PlotView>(area: Bounds, view: &mut V) -> Vec<Drawn<V::State
 }
 
 /// The brightest light in or beside a block. Inside a full block there is none.
-fn light_around(position: [i32; 3], view: &mut impl PlotView) -> Light {
+pub(crate) fn light_around(position: [i32; 3], view: &mut impl PlotView) -> Light {
     let beside = NEIGHBOURS.map(|step| view.light(neighbour(position, step)));
     let inside = view.light(position);
     beside.into_iter().fold(inside, Light::brightest)

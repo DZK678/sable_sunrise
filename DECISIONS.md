@@ -147,7 +147,7 @@ The plan was to hide the faces between full blocks. That would put nearly every 
 faces that nobody can see. So `sable_core::blocks` leaves out whole blocks that opaque blocks enclose, and hides no single face.
 
 Known differences from Java: the faces between two blocks of glass or ice are visible, a block with several random models always
-has the same one, fluids are not drawn, there is no ambient occlusion, all sides of a block have the light of its brightest side,
+has the same one, there is no ambient occlusion, all sides of a block have the light of its brightest side,
 and all tinted faces of a block have the first tint. M3-07 measures the speed and decides what is worth more work.
 
 ### D-20: Entities in a plot are moved, not drawn elsewhere
@@ -269,3 +269,11 @@ so a mixin on `ParticleEngine::push` moves those. Differences from Java:
 
 The poses are copied once a tick into `places.rs`. A mixin and the particle engine have no access to the connection, and its lock could be
 held when they run.
+
+### D-28: Water and lava are drawn as copies of our own models
+
+The game has no model of a fluid to copy, so the mod brings one face of each fluid in three directions. A copy is moved into place and
+stretched to the height of the surface. The game then does the light, the animation, the order of see-through faces and shader packs.
+
+Differences from Java: the surface is flat in each block and steps between blocks, it always shows the still texture, one sub-level has
+one colour of water, the texture of a low side is squeezed, and fluids of other mods are not drawn.

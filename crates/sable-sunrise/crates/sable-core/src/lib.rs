@@ -9,6 +9,7 @@ pub mod camera;
 pub mod chunks;
 pub mod collision;
 pub mod cracks;
+pub mod fluids;
 pub mod freeze;
 pub mod interpolation;
 pub mod light;
