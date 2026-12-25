@@ -3,5 +3,5 @@
 # The Sunrise commit must equal [native].sunrise in crates/sable-sunrise/sunrise-mod.toml.
 sunrise | https://github.com/sunrise-org/sunrise.git | 814d486a73389a36d02a4e5b1e04e43edd13a439
 sable | https://github.com/ryanhcode/sable | b3ce94b20b614822a255e13ee44aff9ff39cb699
-sunrise-neoforge-bridge | https://github.com/horizon-rust-mod-rewrites/sunrise-neoforge-bridge | 0cf5901406186c9d03bb08c7ec1918ce37a76a3b
+sunrise-neoforge-bridge | https://github.com/horizon-rust-mod-rewrites/sunrise-neoforge-bridge | cbdf3d067deb4383aa71c828d51c6a1f0dd45b42
 sable-companion | https://github.com/ryanhcode/sable-companion | 652ecf0e051846f3a433dd20126dd4d64ec3793a

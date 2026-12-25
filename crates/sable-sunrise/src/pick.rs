@@ -1,5 +1,6 @@
 //! Lets the crosshair point at blocks of sub-levels.
 
+use crate::places;
 use mod_api::{BlockHit, BlockPos, BlockShapeKind, ClientHost, CrosshairTarget, LevelRef};
 use sable_core::raycast::{Corners, Face, Shapes, cast_sub_levels, look_direction};
 use sable_core::sublevel::{SubLevel, SubLevels};
@@ -34,6 +35,7 @@ pub fn target(
     let outlines = LevelShapes { host, level, kind };
     let pose = |sub_level: &SubLevel| sub_level.render_pose(partial_tick);
     let (plot, hit) = cast_sub_levels(eye, end, limit, levels, pose, &outlines)?;
+    places::pick(hit.block, hit.point);
     let point = pose(levels.get(plot)?).point_to_world(hit.point);
     let [x, y, z] = hit.block;
     Some(CrosshairTarget::Block {

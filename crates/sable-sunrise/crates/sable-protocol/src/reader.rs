@@ -72,6 +72,16 @@ impl<'a> Reader<'a> {
         }
     }
 
+    /// How many bytes are left.
+    pub fn len(&self) -> usize {
+        self.rest.len()
+    }
+
+    /// Whether nothing is left.
+    pub fn is_empty(&self) -> bool {
+        self.rest.is_empty()
+    }
+
     /// Passes over everything that is left.
     pub fn skip_rest(&mut self) {
         self.rest = &[];
