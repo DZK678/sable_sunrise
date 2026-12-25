@@ -8,8 +8,14 @@ pub mod bridge;
 
 use mod_api::Hooks;
 
-#[derive(Default)]
 struct Mod;
+
+impl Default for Mod {
+    fn default() -> Self {
+        bridge::register_channels();
+        Self
+    }
+}
 
 #[mod_api::sunrise_mod]
 impl Hooks for Mod {}
