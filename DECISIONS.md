@@ -243,4 +243,13 @@ payload, and both go into the same buffers, which sort by tick. So it does not m
 - After 30 quiet seconds the socket closes. The server has then gone back to TCP, because ten of its pings had no answer. If only the way
   to the client is blocked, sub-levels stand still for those 25 seconds. That is the same in Java, and the client can't tell the server.
 - Datagrams are dropped while there are no sub-levels, so that late ones from the last dimension do not set the clock.
-- `SABLE_SUNRISE_NO_UDP=1` stays on TCP, like `attempt_udp_networking` in Sable's client settings.
+- The setting `udp` turns it off, like `attempt_udp_networking` in Sable's client settings.
+
+### D-26: The camera is changed through hooks, and only its place needs a correction
+
+- `render_frame_pre` turns the player by as much as their sub-level turned about the vertical axis since the last frame. The setting
+  `turn_with_sub_levels` turns that off. Java has no such setting.
+- `camera_position` moves the eye onto the bend that a turning sub-level carries it along. The game would move it in a straight line. The
+  crosshair starts at the same place.
+- `camera_distance` keeps the third-person camera from going through sub-levels.
+- Sable's own camera types, and the view that tilts with the sub-level, are only for players in a seat. They wait for M5-02.

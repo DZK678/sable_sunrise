@@ -4,18 +4,23 @@
 
 use crate::chunks;
 use crate::entities::Entities;
-use crate::pick;
+use crate::pick::{self, LevelShapes};
 use crate::player;
 use crate::render::blocks::BlockRenderer;
 use crate::render::target::TargetRenderer;
+use crate::settings;
 use crate::udp::Udp;
-use mod_api::{ClientHost, CrosshairTarget, PlayerRef, WorldDrawContext};
+use mod_api::{
+    BlockShapeKind, CameraEntity, ClientHost, CrosshairTarget, PlayerRef, WorldDrawContext,
+};
+use sable_core::camera::{self, Turning};
 use sable_core::freeze::{Freeze, Step};
 use sable_core::plot::PlotCoord;
 use sable_core::pose::Pose;
+use sable_core::raycast::look_direction;
 use sable_core::rider;
-use sable_core::sublevel::SubLevels;
-use sable_core::vec3::Vec3;
+use sable_core::sublevel::{SubLevel, SubLevels};
+use sable_core::vec3::{Vec3, add, scale};
 use sable_core::walker::{End, Walker};
 use sable_protocol::Clientbound;
 use sable_protocol::channel;
@@ -38,6 +43,7 @@ pub struct Connection {
     freeze: Freeze,
     /// The player's own movement among the sub-levels.
     pub walker: Walker,
+    turning: Turning,
     /// The connection for snapshots, beside the one for everything.
     udp: Option<Udp>,
     logged: HashSet<String>,
@@ -46,7 +52,7 @@ pub struct Connection {
 
 impl Connection {
     /// Handles one custom payload. Channels of other mods are ignored.
-    pub fn receive(&mut self, id: &str, payload: &[u8]) {
+    pub fn receive(&mut self, host: &dyn ClientHost, id: &str, payload: &[u8]) {
         if !id.starts_with(channel::NAMESPACE) {
             return;
         }
@@ -58,7 +64,10 @@ impl Connection {
         // One bad payload costs only itself.
         match Clientbound::decode(channel, payload) {
             Ok(Some(Clientbound::FreezePlayer(id, anchor))) => self.freeze.start(id, anchor),
-            Ok(Some(Clientbound::UdpActivation(token))) => self.udp = Udp::start(token),
+            Ok(Some(Clientbound::UdpActivation(token))) => {
+                let wanted = settings::UDP.is_on(host);
+                self.udp = wanted.then(|| Udp::start(token)).flatten();
+            }
             Ok(Some(payload)) => {
                 if let Err(error) = payload.apply(&mut self.levels) {
                     self.log_once(format!("dropped part of a payload on {id}: {error}"));
@@ -174,7 +183,61 @@ impl Connection {
         found: Option<CrosshairTarget>,
     ) -> Option<CrosshairTarget> {
         let (levels, dimension) = (&self.levels, &self.dimension);
+        let shift = self.camera_shift(host, partial_tick).unwrap_or_default();
+        let eye = add(eye, shift);
         pick::target(levels, dimension, host, eye, partial_tick, found).or(found)
+    }
+
+    fn ridden(&self) -> Option<&SubLevel> {
+        self.levels.by_id(self.walker.riding()?)
+    }
+
+    /// How much to add to the player's yaw in this frame, in degrees.
+    pub fn turn(&mut self, host: &dyn ClientHost, partial_tick: f64) -> f32 {
+        let wanted = settings::TURN_WITH_SUB_LEVELS.is_on(host);
+        let ridden = self.ridden().filter(|_| wanted);
+        let ridden = ridden.map(|it| (it.id, it.render_pose(partial_tick)));
+        self.turning.turn(ridden)
+    }
+
+    /// How far to move the player's eye in this frame. `None` if the camera is not theirs, or if
+    /// they do not ride a sub-level.
+    pub fn camera_shift(&self, host: &dyn ClientHost, partial_tick: f64) -> Option<Vec3> {
+        let ridden = self.ridden()?;
+        let player = host.local_player()?.entity();
+        if host.camera_entity()? != player {
+            return None;
+        }
+        let eye = [0.0, player.eye_height(host)?, 0.0];
+        let before = add(player.previous_position(host)?, eye);
+        let now = add(player.position(host)?, eye);
+        Some(camera::shift(ridden, before, now, partial_tick))
+    }
+
+    /// How far behind the eye the camera can be, at most `most`.
+    pub fn camera_distance(
+        &self,
+        host: &dyn ClientHost,
+        entity: &CameraEntity,
+        mirrored: bool,
+        partial_tick: f32,
+        most: f64,
+    ) -> Option<f64> {
+        let level = host.level(&self.dimension)?;
+        let kind = BlockShapeKind::Visual;
+        let shapes = LevelShapes { host, level, kind };
+        let part = f64::from(partial_tick);
+        let eye = [0, 1, 2].map(|axis| {
+            let (from, to) = (entity.previous[axis], entity.position[axis]);
+            from + (to - from) * part
+        });
+        let eye = add(eye, [0.0, f64::from(entity.eye_height), 0.0]);
+        let eye = add(eye, self.camera_shift(host, part).unwrap_or_default());
+        let yaw = entity.view_y_rot(partial_tick);
+        let look = look_direction([yaw, entity.view_x_rot(partial_tick)]);
+        let way = if mirrored { look } else { scale(look, -1.0) };
+        let levels = &self.levels;
+        Some(camera::room_behind(eye, way, most, levels, part, &shapes))
     }
 
     /// Whether the player is held still.

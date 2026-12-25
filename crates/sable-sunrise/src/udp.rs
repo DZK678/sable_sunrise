@@ -40,12 +40,9 @@ enum Socket {
 }
 
 impl Udp {
-    /// Connects to the server that sent this token. `None` if the player does not want that, or if
-    /// the token did not come through the bridge.
+    /// Connects to the server that sent this token. `None` if the token did not come through the
+    /// bridge.
     pub fn start(token: Uuid) -> Option<Self> {
-        if std::env::var_os("SABLE_SUNRISE_NO_UDP").is_some() {
-            return None;
-        }
         let mut invitation = INVITATION.lock().unwrap_or_else(PoisonError::into_inner);
         let (_, address) = invitation.take().filter(|(invited, _)| *invited == token)?;
         let (sender, socket) = queue();

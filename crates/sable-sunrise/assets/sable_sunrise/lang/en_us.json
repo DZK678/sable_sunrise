@@ -1,0 +1,6 @@
+{
+  "setting.sable_sunrise.turn_with_sub_levels": "Turn With Sub-Levels",
+  "setting.sable_sunrise.turn_with_sub_levels.tooltip": "Turns your view along with the sub-level that you stand on.",
+  "setting.sable_sunrise.udp": "Movement Over UDP",
+  "setting.sable_sunrise.udp.tooltip": "Lets servers send the movement of sub-levels over UDP, which is smoother on a bad connection. A change takes effect when you next join."
+}

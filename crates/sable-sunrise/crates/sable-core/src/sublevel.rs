@@ -110,6 +110,11 @@ impl SubLevels {
         self.by_plot.get(&plot)
     }
 
+    /// The sub-level with this identity.
+    pub fn by_id(&self, id: Uuid) -> Option<&SubLevel> {
+        self.by_plot.values().find(|it| it.id == id)
+    }
+
     /// Every sub-level with its plot, in no particular order.
     pub fn iter(&self) -> impl Iterator<Item = (PlotCoord, &SubLevel)> {
         self.by_plot
