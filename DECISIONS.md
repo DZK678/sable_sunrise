@@ -10,7 +10,7 @@ Newest last. Add an entry when a later reader would ask "why is it like this?". 
 |---|---|---|
 | Sunrise SDK | 26.3, protocol 777, `sdk-814d486a…` | `814d486a73389a36d02a4e5b1e04e43edd13a439` |
 | horizon-mixins | matches that SDK | `e59da9094f0c2fdda6c627fe9eff22dec6a906f0` |
-| sunrise-neoforge-bridge | 0.1.1 | `636848e54f2fd8643f4b13fda6c0173458b104aa` |
+| sunrise-neoforge-bridge | 0.1.1 | `0cf5901406186c9d03bb08c7ec1918ce37a76a3b` |
 | Sable (reference) | 2.0.7, Minecraft 1.21.1, protocol 767 | `b3ce94b20b614822a255e13ee44aff9ff39cb699` |
 | sable-companion (reference) | MIT | `652ecf0e051846f3a433dd20126dd4d64ec3793a` |
 | Rust | 1.99.1 | `rust-toolchain.toml` |
