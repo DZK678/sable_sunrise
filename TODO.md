@@ -16,7 +16,7 @@ Take the first `[ ]` task whose dependencies are done. AGENTS.md has the workflo
 
 ## M1: Join a Sable server
 
-- [ ] **M1-01 Register all channels.** `Mod::default` registers every `channel::ALL` entry through `bridge::channel_spec`, once per
+- [x] **M1-01 Register all channels.** `Mod::default` registers every `channel::ALL` entry through `bridge::channel_spec`, once per
   process, with a handler that returns `PayloadAction::PassThrough` (D-11). *Accept:* no channel is registered twice or
   as optional. *Check:* Sunrise. *In game:* I-01.
 - [ ] **M1-02 Session lifetime.** Needs M1-01. `register_session_hooks` starts and drops this mod's state; the callbacks run on the
