@@ -55,7 +55,7 @@ Codec tasks follow `tests/golden/clientbound.rs`: a vector worked out from the J
 - [x] **M2-08 Snapshot buffer.** Needs M2-02. PROTOCOL.md, "Snapshot smoothing", for one sub-level. *Accept:* tests for out-of-order and
   duplicate ticks, extending past the last pose, the one-tick limit, a stop, and dropping old poses. Constants are in NOTICE.md.
   *Check:* Core.
-- [ ] **M2-09 Playback clock.** Needs M2-08. Speed correction, clamping and restart after a stop, with time passed in as an argument.
+- [x] **M2-09 Playback clock.** Needs M2-08. Speed correction, clamping and restart after a stop, with time passed in as an argument.
   *Accept:* a fixed list of arrivals with jitter gives a playback tick that never goes back or leaves the clamp. *Check:* Core.
 
 ## M3: See sub-levels
