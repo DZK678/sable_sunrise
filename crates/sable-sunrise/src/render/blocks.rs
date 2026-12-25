@@ -245,7 +245,7 @@ fn look_of(state: BlockState, host: &dyn ClientHost) -> Look {
 }
 
 /// The water or lava that a block state holds.
-fn fluid_in(state: BlockState, host: &dyn ClientHost) -> Option<Fluid> {
+pub fn fluid_in(state: BlockState, host: &dyn ClientHost) -> Option<Fluid> {
     let states = host.block_states();
     let fluid = state.fluid_state(&states).filter(|it| !it.is_empty())?;
     let is = |id| {
@@ -261,4 +261,11 @@ fn fluid_in(state: BlockState, host: &dyn ClientHost) -> Option<Fluid> {
     };
     let height = f64::from(fluid.amount) / 9.0;
     Some(Fluid { liquid, height })
+}
+
+/// Whether a block or the fluid in it stops the rain.
+pub fn stops_rain(state: BlockState, host: &dyn ClientHost) -> bool {
+    let states = host.block_states();
+    let fluid = state.fluid_state(&states);
+    states.is_solid(state) == Some(true) || fluid.is_some_and(|fluid| !fluid.is_empty())
 }

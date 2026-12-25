@@ -63,3 +63,15 @@ ordinal = 0
 require = 1
 helper = "src/mixins/particle_leaves_the_plot.rs"
 bindings = [{ name = "particle", ty = "Particle", value = "$value" }]
+
+# Ends the rain on top of a sub-level. The game asks this for drawn rain, splashes and the sound.
+[[native.mixin]]
+id = "rain_stops_at_sub_levels"
+target = "sunrise_gameplay_common::game::weather_height::motion_blocking_height"
+kind = "RETURN"
+helper = "src/mixins/rain_stops_at_sub_levels.rs"
+bindings = [
+    { name = "top", ty = "i32", value = "$value" },
+    { name = "x", ty = "i32", value = "x" },
+    { name = "z", ty = "i32", value = "z" },
+]

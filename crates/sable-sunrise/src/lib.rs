@@ -17,15 +17,16 @@ mod udp;
 
 use connection::Connection;
 use mod_api::{
-    BlockHighlightEvent, CameraDistanceEvent, CameraPositionEvent, ClientBlockChangedEvent,
-    ClientBreakProgressEvent, ClientChunkLoadEvent, ClientHost, ClientLevelLoadEvent,
-    ClientPacketEvent, ClientParticleAddEvent, ClientPickEvent, ClientPlayerLoggingInEvent,
-    ClientPlayerLoggingOutEvent, ClientReloadHost, ClientResourcesReloadedEvent,
-    ClientTickPostEvent, ClientTickPreEvent, EntityMoveEvent, Flow, Hooks, HostSide,
-    LivingTravelMovedEvent, LoopContext, LoopSide, MoveCause, MovementInput,
-    MovementInputUpdateEvent, PlaySoundEvent, PlayerStaysOnGroundSurfaceEvent, PlayerTickPostEvent,
-    PlayerTickPreEvent, RegisterRenderPipelinesEvent, Registrar, RegistrationContext,
-    RenderFramePreEvent, StandaloneModelsEvent, SubmitCustomGeometryEvent,
+    BlockHighlightEvent, CameraDistanceEvent, CameraPositionEvent, CameraSubmersionEvent,
+    ClientBlockChangedEvent, ClientBreakProgressEvent, ClientChunkLoadEvent, ClientHost,
+    ClientLevelLoadEvent, ClientPacketEvent, ClientParticleAddEvent, ClientPickEvent,
+    ClientPlayerLoggingInEvent, ClientPlayerLoggingOutEvent, ClientReloadHost,
+    ClientResourcesReloadedEvent, ClientTickPostEvent, ClientTickPreEvent, EntityMoveEvent, Flow,
+    FogType, Hooks, HostSide, LivingTravelMovedEvent, LoopContext, LoopSide, MoveCause,
+    MovementInput, MovementInputUpdateEvent, PlaySoundEvent, PlayerStaysOnGroundSurfaceEvent,
+    PlayerTickPostEvent, PlayerTickPreEvent, RegisterRenderPipelinesEvent, Registrar,
+    RegistrationContext, RenderFramePreEvent, StandaloneModelsEvent, SubmitCustomGeometryEvent,
+    TickWeatherEffectsEvent,
 };
 use sable_core::freeze::Step;
 use sable_core::session::Session;
@@ -307,6 +308,27 @@ impl Hooks for Mod {
             let place = add(event.position.coordinates(), shift);
             event.position.set(place.map(Some));
         }
+    }
+
+    fn camera_submersion(&self, host: &dyn ClientHost, event: &mut CameraSubmersionEvent<'_>) {
+        if *event.fog_type == FogType::Atmospheric
+            && let Some(connection) = self.session().state()
+            && let Some(fog) = connection.submersion(host, event.camera)
+        {
+            *event.fog_type = fog;
+        }
+    }
+
+    // It comes right before the game makes the splashes.
+    fn tick_weather_effects(
+        &self,
+        host: &dyn ClientHost,
+        event: &mut TickWeatherEffectsEvent<'_>,
+    ) -> Flow {
+        if let Some(connection) = self.session().state() {
+            connection.keep_rain_off(host, event.camera, event.rain > 0.0);
+        }
+        Flow::Continue
     }
 
     fn camera_distance(&self, host: &dyn ClientHost, event: &mut CameraDistanceEvent<'_>) {

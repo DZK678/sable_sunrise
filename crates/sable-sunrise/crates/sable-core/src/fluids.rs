@@ -71,6 +71,16 @@ impl FluidFace {
     }
 }
 
+/// The fluid that a point in plot space is in. `read` gives the fluid of a block.
+pub fn fluid_at(point: Vec3, mut read: impl FnMut([i32; 3]) -> Option<Fluid>) -> Option<Liquid> {
+    let block = point.map(|axis| axis.floor() as i32);
+    let Fluid { liquid, height } = read(block)?;
+    let above = read(neighbour(block, [0, 1, 0]));
+    let full = above.is_some_and(|it| it.liquid == liquid);
+    let depth = point[1] - f64::from(block[1]);
+    (full || depth < height).then_some(liquid)
+}
+
 /// The faces of the fluid at a position.
 pub(crate) fn faces(position: [i32; 3], view: &mut impl PlotView) -> Vec<FluidFace> {
     let mut faces = Vec::new();
@@ -221,6 +231,18 @@ mod tests {
         // The bottom and the four sides.
         assert_eq!(faces.len(), 5);
         assert!(faces[1..].iter().all(|(_, _, height)| *height == 1.0));
+    }
+
+    #[test]
+    fn a_point_is_in_the_water_up_to_its_surface() {
+        let blocks = HashMap::from([([0; 3], Some(0.5)), ([0, 1, 0], Some(0.5))]);
+        let mut pool = Pool(blocks);
+        let mut at = |y| fluid_at([0.5, y, 0.5], |block| pool.fluid(block));
+        // The lower block is full, because there is water above it.
+        assert_eq!(at(0.9), Some(Liquid::Water));
+        assert_eq!(at(1.4), Some(Liquid::Water));
+        assert_eq!(at(1.6), None);
+        assert_eq!(at(-0.1), None);
     }
 
     #[test]

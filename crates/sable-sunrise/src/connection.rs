@@ -7,25 +7,28 @@ use crate::entities::Entities;
 use crate::pick::{self, LevelShapes};
 use crate::places;
 use crate::player;
-use crate::render::blocks::BlockRenderer;
+use crate::render::blocks::{BlockRenderer, fluid_in, stops_rain};
 use crate::render::target::TargetRenderer;
 use crate::settings;
 use crate::udp::Udp;
 use mod_api::{
-    BlockShapeKind, CameraEntity, ClientHost, CrosshairTarget, PlayerRef, WorldDrawContext,
+    BlockShapeKind, BlockState, CameraEntity, ClientHost, CrosshairTarget, FogType, PlayerRef,
+    WorldDrawContext,
 };
 use sable_core::camera::{self, Turning};
+use sable_core::fluids::{self, Liquid};
 use sable_core::freeze::{Freeze, Step};
-use sable_core::plot::PlotCoord;
+use sable_core::plot::{Bounds, PlotCoord};
 use sable_core::pose::Pose;
 use sable_core::raycast::look_direction;
 use sable_core::rider;
+use sable_core::roofs::roofs;
 use sable_core::sublevel::{SubLevel, SubLevels};
 use sable_core::vec3::{Vec3, add, scale};
 use sable_core::walker::{End, Walker};
 use sable_protocol::Clientbound;
 use sable_protocol::channel;
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 /// Most messages to remember so as to log each only once.
 const LOGGED_ONCE: usize = 64;
@@ -47,6 +50,8 @@ pub struct Connection {
     turning: Turning,
     /// The connection for snapshots, beside the one for everything.
     udp: Option<Udp>,
+    /// The block states seen in the rain, and whether they stop it.
+    stops_rain: HashMap<BlockState, bool>,
     logged: HashSet<String>,
     ticks: u32,
 }
@@ -112,6 +117,7 @@ impl Connection {
     pub fn forget_sub_levels(&mut self) {
         self.levels.clear();
         places::update(&self.levels);
+        places::set_roofs(BTreeMap::new());
         self.targets = TargetRenderer::default();
         self.walker = Walker::default();
         chunks::drop_all(self.levels.take_released());
@@ -135,6 +141,37 @@ impl Connection {
     /// Models from before now are of no use.
     pub fn resources_reloaded(&mut self) {
         self.blocks = BlockRenderer::default();
+    }
+
+    /// Finds where sub-levels keep the rain off around the camera.
+    pub fn keep_rain_off(&mut self, host: &dyn ClientHost, camera: Vec3, raining: bool) {
+        let level = host.level(&self.dimension).filter(|_| raining);
+        let found = level.map(|level| {
+            let known = &mut self.stops_rain;
+            roofs(&self.levels, camera, |position| {
+                let state = level.block_state(host, position);
+                state.is_some_and(|state| {
+                    let known = known.entry(state);
+                    *known.or_insert_with(|| stops_rain(state, host))
+                })
+            })
+        });
+        places::set_roofs(found.unwrap_or_default());
+    }
+
+    /// The water or lava of a sub-level that a point in the world is in.
+    pub fn submersion(&self, host: &dyn ClientHost, point: Vec3) -> Option<FogType> {
+        let level = host.level(&self.dimension)?;
+        let liquid = self.levels.iter().find_map(|(_, sub_level)| {
+            let local = sub_level.pose().point_to_local(point);
+            let block = local.map(|axis| axis.floor() as i32);
+            sub_level.bounds?.overlap(Bounds::new(block, block)?)?;
+            fluids::fluid_at(local, |at| fluid_in(level.block_state(host, at)?, host))
+        });
+        Some(match liquid? {
+            Liquid::Water => FogType::Water,
+            Liquid::Lava => FogType::Lava,
+        })
     }
 
     /// The game is about to outline a block. Returns whether it is in a sub-level, where this mod
