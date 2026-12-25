@@ -10,7 +10,7 @@ Bridge paths are in `sunrise-neoforge-bridge` at `636848e`; Sunrise paths are at
 | [B-03](#b-03) | Bridge | Sneaking is dropped | M4-11 | [PR 15](https://github.com/horizon-rust-mod-rewrites/sunrise-neoforge-bridge/pull/15) |
 | [B-04](#b-04) | Bridge | Section count is always 24 | plots in dimensions higher than that | [PR 16](https://github.com/horizon-rust-mod-rewrites/sunrise-neoforge-bridge/pull/16) |
 | [B-05](#b-05) | Bridge | Modded block states have no name | M5-08 | not sent |
-| [B-06](#b-06) | Bridge | Other players, metadata, passengers and block entities are dropped | M5-02, M5-04 | not sent |
+| [B-06](#b-06) | Bridge | Other players, metadata, passengers and block entities are dropped | M5-02, M5-04 | [PR 18](https://github.com/horizon-rust-mod-rewrites/sunrise-neoforge-bridge/pull/18), [PR 19](https://github.com/horizon-rust-mod-rewrites/sunrise-neoforge-bridge/pull/19) |
 | [B-07](#b-07) | Bridge | One packet it cannot translate ends the session | robustness | [PR 13](https://github.com/horizon-rust-mod-rewrites/sunrise-neoforge-bridge/pull/13) |
 | [B-08](#b-08) | Sunrise | No terrain meshing at a moving pose | nothing yet | none; see M3-07 |
 | [B-09](#b-09) | Sunrise | A mod's crosshair target is refused past reach | nothing; solved by D-21 | none |
@@ -56,6 +56,11 @@ sections high, the nether and end are 16, so only dimensions of mods or data pac
 **Much entity and block entity data is dropped:** `PLAYER_INFO_UPDATE`, `SET_ENTITY_DATA`, `SET_EQUIPMENT`, `SET_PASSENGERS`,
 `BLOCK_ENTITY_DATA` and others fall to the default case in `src/translate/play.rs`. Other players are invisible, and seats on a
 sub-level do not work.
+
+[PR 18](https://github.com/horizon-rust-mod-rewrites/sunrise-neoforge-bridge/pull/18) forwards
+`SET_PASSENGERS` for M5-02. [PR 19](https://github.com/horizon-rust-mod-rewrites/sunrise-neoforge-bridge/pull/19)
+translates `BLOCK_ENTITY_DATA`, the types of block entities and the text of signs for M5-04. No PR covers other players, metadata and
+equipment yet.
 
 ## B-07
 
