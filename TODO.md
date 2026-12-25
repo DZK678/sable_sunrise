@@ -60,7 +60,7 @@ Codec tasks follow `tests/golden/clientbound.rs`: a vector worked out from the J
 
 ## M3: See sub-levels
 
-- [ ] **M3-01 Sub-level store.** Needs M2-04, M2-08. `sable-core::sublevel`: sub-levels by plot and by UUID, their bounds, name, last and logical
+- [x] **M3-01 Sub-level store.** Needs M2-04, M2-08. `sable-core::sublevel`: sub-levels by plot and by UUID, their bounds, name, last and logical
   pose, and whether they are finalized. *Accept:* tests for start, finalize, stop, restart in the same plot, a split, and a message for
   an unknown plot. *Check:* Core.
 - [ ] **M3-02 Drive it.** Needs M1-03, M2-05, M2-09, M3-01. Payloads change the store; `client_tick_post` advances it. *Accept:* the tick is one

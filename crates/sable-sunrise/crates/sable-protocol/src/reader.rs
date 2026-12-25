@@ -2,14 +2,11 @@
 
 use sable_core::plot::{Bounds, PlotCoord};
 use sable_core::pose::Pose;
+use sable_core::sublevel::Uuid;
 use std::fmt;
 
 /// `FriendlyByteBuf.readUtf()` allows this many UTF-16 units when no limit is given.
 pub const DEFAULT_UTF_LIMIT: usize = 32_767;
-
-/// A `java.util.UUID`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct Uuid(pub u128);
 
 /// Why a payload was refused.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
