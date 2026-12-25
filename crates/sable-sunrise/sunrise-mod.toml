@@ -51,3 +51,15 @@ bindings = [
     { name = "pose", ty = "Pose", value = "$value" },
     { name = "player", ty = "i32", value = "player" },
 ]
+
+# Moves the crumbs of a broken block, which `client_particle_add` does not see, out of the plot.
+[[native.mixin]]
+id = "particle_leaves_the_plot"
+target = "sunrise_client_render::particles::ParticleEngine::push"
+kind = "MODIFY_ARG"
+selector = "PendingParticle::Ordinary"
+argument = 0
+ordinal = 0
+require = 1
+helper = "src/mixins/particle_leaves_the_plot.rs"
+bindings = [{ name = "particle", ty = "Particle", value = "$value" }]

@@ -259,5 +259,13 @@ payload, and both go into the same buffers, which sort by tick. So it does not m
 The server and the game's own block code start them in plots. `play_sound` moves a sound to where its sub-level is at that moment. A long
 sound does not follow the sub-level afterwards, because a live refresh can change only volume and pitch.
 
+`client_particle_add` moves a particle before the game compares its distance to the camera. The crumbs of a broken block do not pass there,
+so a mixin on `ParticleEngine::push` moves those. Differences from Java:
+
+- Particles do not travel with the sub-level or collide with it.
+- Notes have another colour on a turned sub-level, because the game passes the colour as a velocity.
+- Blocks have no ambient particles, such as the flame of a torch. The game makes these only around the player, and a mod cannot ask for
+  them elsewhere.
+
 The poses are copied once a tick into `places.rs`. A mixin and the particle engine have no access to the connection, and its lock could be
 held when they run.
