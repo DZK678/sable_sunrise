@@ -9,9 +9,9 @@ Take the first `[ ]` task whose dependencies are done. AGENTS.md has the workflo
 
 ## M0: Workspace and CI
 
-- [~] **M0-01 Workspace, crates and scripts.** The two inner crates format, lint and test; the reference scripts fetch the pinned
+- [x] **M0-01 Workspace, crates and scripts.** The two inner crates format, lint and test; the reference scripts fetch the pinned
   commits. *Check:* Core.
-- [~] **M0-02 Mod builds against the pinned SDK and bridge.** `cargo sunrise-mod check` and `build` pass, and
+- [x] **M0-02 Mod builds against the pinned SDK and bridge.** `cargo sunrise-mod check` and `build` pass, and
   `sable_sunrise.smod` is uploaded. *Check:* Sunrise.
 
 ## M1: Join a Sable server
