@@ -40,6 +40,8 @@ const fn serverbound(id: &'static str) -> Channel {
     }
 }
 
+/// `ClientboundSableSnapshotDualPacket`.
+pub const SNAPSHOT: Channel = clientbound("sable:snapshot_packet");
 /// `ClientboundSableSnapshotInfoDualPacket`.
 pub const SNAPSHOT_INFO: Channel = clientbound("sable:snapshot_info_packet");
 /// `ClientboundSableUDPActivationPacket`.
@@ -65,7 +67,7 @@ pub const ENTER_GIZMO: Channel = clientbound("sable:enter_gizmo_mode");
 
 /// Every channel a client must offer during negotiation.
 pub const ALL: [Channel; 17] = [
-    clientbound("sable:snapshot_packet"),
+    SNAPSHOT,
     SNAPSHOT_INFO,
     STOP_MOVING,
     CHANGE_NAME,
