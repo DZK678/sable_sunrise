@@ -75,6 +75,11 @@ impl SubLevel {
         self.last_pose.slerp(&self.pose, partial_tick)
     }
 
+    /// The chunks that are here, as `(x, z)`.
+    pub fn chunks(&self) -> impl Iterator<Item = (i32, i32)> {
+        self.chunks.iter().copied()
+    }
+
     /// Goes to where playback has it, as if it had been here all along.
     fn catch_up(&mut self, clock: &PlaybackClock) {
         if clock.is_stopped() {

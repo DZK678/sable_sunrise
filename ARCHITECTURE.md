@@ -11,6 +11,7 @@ crates/sable-sunrise/            the mod; `cargo sunrise-mod` packs this folder
 │   ├── bridge.rs                channel registration
 │   ├── connection.rs            state for one connection: payloads in, one tick at a time
 │   ├── chunks.rs                which chunks to keep outside the view distance
+│   ├── render/                  drawing at the render pose
 │   └── mixins/                  one helper for each mixin row (from M3)
 └── crates/
     ├── sable-core/              maths and state: plots, poses, interpolation, raycast, collision

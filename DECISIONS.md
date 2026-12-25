@@ -139,3 +139,13 @@ The plan was to patch `remote_chunk_in_range`. Neither it, nor `remote_chunk`, n
   not dropped, and the bookkeeping belongs to the connection, not to the login.
 - Sunrise draws far columns where they are. A section is meshed there only when all eight columns around it are here, once
   for each change, and it is 20 million blocks away from the camera. M3-07 measures what that costs.
+
+### D-19: Blocks are drawn as copies of their models, and faces are not hidden
+
+`draw_model_instances` draws copies on the GPU, unless a copy has `hidden_faces` set: then Sunrise bakes it on the CPU each frame.
+The plan was to hide the faces between full blocks. That would put nearly every block of a ship on the slow path, to leave out
+faces that nobody can see. So `sable_core::blocks` leaves out whole blocks that opaque blocks enclose, and hides no single face.
+
+Known differences from Java: the faces between two blocks of glass or ice are visible, a block with several random models always
+has the same one, fluids are not drawn, and there is no ambient occlusion. M3-07 measures the speed and decides what is worth
+more work.

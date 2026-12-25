@@ -7,11 +7,13 @@
 pub mod bridge;
 pub mod chunks;
 mod connection;
+mod render;
 
 use connection::Connection;
 use mod_api::{
-    ClientChunkLoadEvent, ClientHost, ClientLevelLoadEvent, ClientPacketEvent,
-    ClientPlayerLoggingInEvent, ClientPlayerLoggingOutEvent, ClientTickPostEvent, Hooks,
+    ClientBlockChangedEvent, ClientChunkLoadEvent, ClientHost, ClientLevelLoadEvent,
+    ClientPacketEvent, ClientPlayerLoggingInEvent, ClientPlayerLoggingOutEvent, ClientReloadHost,
+    ClientResourcesReloadedEvent, ClientTickPostEvent, Hooks, SubmitCustomGeometryEvent,
 };
 use sable_core::session::Session;
 use std::sync::{Mutex, MutexGuard, PoisonError};
@@ -63,7 +65,23 @@ impl Hooks for Mod {
 
     fn client_chunk_load(&self, _: &mut dyn ClientHost, event: &mut ClientChunkLoadEvent<'_>) {
         if let Some(connection) = self.session().state() {
-            connection.chunk_arrived(event.chunk);
+            connection.chunk_arrived(event.dimension, event.chunk);
+        }
+    }
+
+    fn client_block_changed(&self, _: &dyn ClientHost, event: &mut ClientBlockChangedEvent<'_>) {
+        if let Some(connection) = self.session().state() {
+            connection.block_changed([event.pos.x, event.pos.y, event.pos.z]);
+        }
+    }
+
+    fn client_resources_reloaded(
+        &self,
+        _: &dyn ClientReloadHost,
+        _: &mut ClientResourcesReloadedEvent,
+    ) {
+        if let Some(connection) = self.session().state() {
+            connection.resources_reloaded();
         }
     }
 
@@ -80,7 +98,17 @@ impl Hooks for Mod {
             && let Some(connection) = self.session().state()
         {
             // Vanilla allows no rate below one.
-            connection.tick(1000.0 / f64::from(rate.tick_rate).max(1.0));
+            connection.tick(1000.0 / f64::from(rate.tick_rate).max(1.0), host);
+        }
+    }
+
+    fn submit_custom_geometry(
+        &self,
+        _: &dyn ClientHost,
+        event: &mut SubmitCustomGeometryEvent<'_>,
+    ) {
+        if let Some(connection) = self.session().state() {
+            connection.draw(f64::from(event.view.partial_tick), event.draw);
         }
     }
 }

@@ -3,6 +3,8 @@
 //! It is used on the game thread, in packet order (DECISIONS.md, D-11).
 
 use crate::chunks;
+use crate::render::blocks::BlockRenderer;
+use mod_api::{ClientHost, WorldDrawContext};
 use sable_core::sublevel::SubLevels;
 use sable_protocol::Clientbound;
 use sable_protocol::channel;
@@ -17,6 +19,9 @@ const TRACE_INTERVAL: u32 = 100;
 #[derive(Default)]
 pub struct Connection {
     levels: SubLevels,
+    /// The dimension the last chunk was in.
+    dimension: String,
+    blocks: BlockRenderer,
     logged: HashSet<String>,
     ticks: u32,
 }
@@ -52,13 +57,34 @@ impl Connection {
     }
 
     /// The game has a chunk now.
-    pub fn chunk_arrived(&mut self, [x, z]: [i32; 2]) {
-        chunks::arrived((x, z), self.levels.own_chunk(x, z));
+    pub fn chunk_arrived(&mut self, dimension: &str, [x, z]: [i32; 2]) {
+        let owned = self.levels.own_chunk(x, z);
+        chunks::arrived((x, z), owned);
+        if owned {
+            dimension.clone_into(&mut self.dimension);
+            self.blocks.chunk_changed((x, z));
+        }
+    }
+
+    /// The game has another block now.
+    pub fn block_changed(&mut self, position: [i32; 3]) {
+        self.blocks.block_changed(position);
+    }
+
+    /// Models from before now are of no use.
+    pub fn resources_reloaded(&mut self) {
+        self.blocks = BlockRenderer::default();
+    }
+
+    /// Draws every sub-level.
+    pub fn draw(&self, partial_tick: f64, draw: &mut dyn WorldDrawContext) {
+        self.blocks.draw(&self.levels, partial_tick, draw);
     }
 
     /// Moves every sub-level on by one client tick.
-    pub fn tick(&mut self, ms_per_tick: f64) {
+    pub fn tick(&mut self, ms_per_tick: f64, host: &dyn ClientHost) {
         self.levels.tick(ms_per_tick);
+        self.blocks.update(&self.levels, &self.dimension, host);
         self.ticks = self.ticks.wrapping_add(1);
         if self.ticks.is_multiple_of(TRACE_INTERVAL) && trace_wanted() {
             for (plot, sub_level) in self.levels.iter() {
