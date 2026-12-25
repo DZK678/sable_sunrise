@@ -139,12 +139,13 @@ Codec tasks follow `tests/golden/clientbound.rs`: a vector worked out from the J
 
 Only the maintainer can do these: they need the game, a NeoForge 1.21.1 server with Sable 2.0.7, and both mods installed. Agents add what to
 look for. The maintainer records the date and result.
+`logs/latest.log` is in the game's home folder. Lines of this mod start with `[mod_sable_sunrise`.
 
 | ID | What to do | Expect | Result |
 |---|---|---|---|
 | I-01 | Join with `nf://` before the address | No "mod mismatch" screen; the player spawns | |
-| I-02 | Stay for five minutes near a sub-level | `[sable_sunrise] receiving sable:…` lines on stderr, in the order PROTOCOL.md gives; no disconnect | |
-| I-03 | Start the game with `SABLE_SUNRISE_TRACE=1`, then watch a moving sub-level | Every five seconds stderr shows positions that follow it; its chunks are kept | |
+| I-02 | Stay for five minutes near a sub-level | `receiving sable:…` lines in `logs/latest.log`, in the order PROTOCOL.md gives; no disconnect | |
+| I-03 | Start the game with `SABLE_SUNRISE_TRACE=1`, then watch a moving sub-level | Every five seconds `logs/latest.log` shows positions that follow it; its chunks are kept | |
 | I-04 | Look at a turning sub-level from all sides | Right blocks, no shaking, no holes, plausible light | |
 | I-05 | Log out standing on a sub-level, then join again | The player appears on it and does not fall | |
 | I-06 | Look at ships of about 100, 1,000 and 10,000 blocks | Frame times for M3-07 | |
@@ -152,6 +153,6 @@ look for. The maintainer records the date and result.
 | I-08 | Break, place and use blocks on a turning sub-level | Outline and result match the block aimed at | |
 | I-09 | Walk, jump, sneak and stand on a moving, turning sub-level, then jump off | No sliding, no being sent back, speed kept on leaving | |
 | I-10 | Punch a small sub-level | It moves away from the player | |
-| I-11 | Block UDP in the firewall, join, then unblock it and join | Smooth movement both times; stderr says `receiving snapshots over UDP` only the second time | |
+| I-11 | Block UDP in the firewall, join, then unblock it and join | Smooth movement both times; `logs/latest.log` says `receiving snapshots over UDP` only the second time | |
 | I-12 | As an operator, run `/sable engage_gizmo` and drag an arrow; then press F3 + B | The sub-level follows the mouse along that arrow; boxes appear around sub-levels | |
 | I-13 | Stand near torches, a lit furnace and a campfire on a moving sub-level | Flames and smoke start at those blocks, as often as on the ground | |

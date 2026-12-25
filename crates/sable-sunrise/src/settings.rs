@@ -38,7 +38,7 @@ pub fn register(registrar: &mut dyn Registrar) {
             Ok(key) => {
                 let _ = setting.registered.set(key);
             }
-            Err(error) => eprintln!("[sable_sunrise] no setting {}: {error}", setting.key),
+            Err(error) => log::warn!("no setting {}: {error}", setting.key),
         }
     }
 }
