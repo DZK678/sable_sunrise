@@ -149,3 +149,14 @@ faces that nobody can see. So `sable_core::blocks` leaves out whole blocks that 
 Known differences from Java: the faces between two blocks of glass or ice are visible, a block with several random models always
 has the same one, fluids are not drawn, there is no ambient occlusion, all sides of a block have the light of its brightest side,
 and all tinted faces of a block have the first tint. M3-07 measures the speed and decides what is worth more work.
+
+### D-20: Entities in a plot are moved, not drawn elsewhere
+
+Java leaves some entities in the plot and changes how they are drawn, and moves the others to the world. Sunrise has no hook for
+the first, so `entities.rs` moves the client's copy of both to the world after each tick. That also makes culling, light and name tags
+right. The server is not told, and relative moves still work: Sunrise counts them from the last position that was sent.
+
+- The game eases an entity from where we put it to its new place in the plot. `sable_core::rider` works out that place from
+  the length of a step, and eases in plot space instead.
+- An entity that comes onto a sub-level is out of sight for up to three ticks, until the game has eased it into the plot.
+- It does not tilt with the sub-level (B-10).
