@@ -73,7 +73,7 @@ Codec tasks follow `tests/golden/clientbound.rs`: a vector worked out from the J
   `f64`. *Accept:* the 3×4 transform and the list of blocks come from tested `sable-core` functions. *Check:* Core, Sunrise. *In game:* I-04.
 - [x] **M3-05 Light and tint.** Needs M3-04. Block light from the plot; sky light from the place in the world, as `sublevel/ClientSubLevel.java` does;
   biome tint. *Accept:* the light rule is tested in `sable-core`. *Check:* Core, Sunrise. *In game:* I-04.
-- [ ] **M3-06 Freeze the player until ready.** Needs M3-02. `sable:freeze_player` holds the player until the sub-level is finalized, then puts it at the
+- [x] **M3-06 Freeze the player until ready.** Needs M3-02. `sable:freeze_player` holds the player until the sub-level is finalized, then puts it at the
   transformed position. It lets go if the sub-level stops being tracked. *Accept:* a tested state machine in `sable-core`. *Check:*
   Core, Sunrise. *In game:* I-05.
 - [ ] **M3-07 Measure drawing.** Needs M3-05. Also what it costs that Sunrise meshes plot chunks in place (D-18). Frame time with ships of about 100, 1,000 and 10,000 blocks, and a list of visible differences from Java.

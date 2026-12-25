@@ -13,8 +13,10 @@ use connection::Connection;
 use mod_api::{
     ClientBlockChangedEvent, ClientChunkLoadEvent, ClientHost, ClientLevelLoadEvent,
     ClientPacketEvent, ClientPlayerLoggingInEvent, ClientPlayerLoggingOutEvent, ClientReloadHost,
-    ClientResourcesReloadedEvent, ClientTickPostEvent, Hooks, SubmitCustomGeometryEvent,
+    ClientResourcesReloadedEvent, ClientTickPostEvent, Hooks, HostSide, MovementInput,
+    MovementInputUpdateEvent, PlayerTickPreEvent, SubmitCustomGeometryEvent,
 };
+use sable_core::freeze::Step;
 use sable_core::session::Session;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
@@ -99,6 +101,35 @@ impl Hooks for Mod {
         {
             // Vanilla allows no rate below one.
             connection.tick(1000.0 / f64::from(rate.tick_rate).max(1.0), host);
+        }
+    }
+
+    // Each tick moves the player by their velocity first and adds gravity to it afterwards. So a
+    // player without velocity and input stays where they are.
+    fn player_tick_pre(&self, host: HostSide<'_>, event: &mut PlayerTickPreEvent) {
+        let HostSide::Client(host) = host else {
+            return;
+        };
+        if host.local_player() != Some(event.player) {
+            return;
+        }
+        let step = self.session().state().map(Connection::player_tick);
+        let place = match step {
+            None | Some(Step::Free) => return,
+            Some(Step::Hold) => None,
+            Some(Step::Place(place)) => Some(place),
+        };
+        let player = event.player.entity();
+        // These fail only for a player who is gone.
+        let _ = player.set_delta_movement(host, [0.0; 3]);
+        if let Some(place) = place {
+            let _ = player.set_pos(host, place);
+        }
+    }
+
+    fn movement_input_update(&self, _: &dyn ClientHost, event: &mut MovementInputUpdateEvent<'_>) {
+        if self.session().state().is_some_and(|it| it.holds_player()) {
+            *event.input = MovementInput::default();
         }
     }
 
