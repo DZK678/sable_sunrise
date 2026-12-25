@@ -19,8 +19,15 @@ pub fn scale(a: Vec3, by: f64) -> Vec3 {
 
 /// How far one point is from another.
 pub fn distance(a: Vec3, b: Vec3) -> f64 {
-    let [x, y, z] = sub(a, b);
+    length(sub(a, b))
+}
+
+pub(crate) fn length([x, y, z]: Vec3) -> f64 {
     x.hypot(y).hypot(z)
+}
+
+pub(crate) fn dot(a: Vec3, b: Vec3) -> f64 {
+    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 }
 
 pub(crate) fn cross(a: Vec3, b: Vec3) -> Vec3 {

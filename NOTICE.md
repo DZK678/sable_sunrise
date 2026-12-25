@@ -18,6 +18,7 @@ would visibly disagree with the server, such as collision tolerances and interpo
 |---|---|---|
 | Snapshots: 6 ticks kept, 1 tick extended | `sable-core/src/snapshot.rs` | `network/client/SubLevelSnapshotInterpolator.java` |
 | Playback: 1.5 ticks behind, 1.5 ticks ahead at most, 5% speed correction | `sable-core/src/playback.rs` | `network/client/ClientSableInterpolationState.java`, `SableClientConfig.java` |
+| Collision: 40° is the steepest ground, 8 substeps, 0.01 blocks down to the ground | `sable-core/src/collision.rs` | `sublevel/entity_collision/SubLevelCollisionConstants.java`, `SubLevelEntityCollision.java` |
 | Plot grid: 128×128 plots, 128-chunk plots, origin index 10000 | `sable-core/src/plot.rs` | `api/sublevel/SubLevelContainer.java` |
 
 ## sable-companion

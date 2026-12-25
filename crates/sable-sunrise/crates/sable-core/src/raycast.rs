@@ -19,7 +19,8 @@ pub type Corners = [Vec3; 2];
 
 /// The shapes of blocks.
 pub trait Shapes {
-    /// The boxes of the block at a position, from its lowest corner. Each lies between 0 and 1.
+    /// The boxes of the block at a position, from its lowest corner. A ray finds only what lies
+    /// between 0 and 1.
     fn boxes(&self, block: [i32; 3]) -> Vec<Corners>;
 }
 
