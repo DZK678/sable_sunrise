@@ -277,3 +277,17 @@ stretched to the height of the surface. The game then does the light, the animat
 
 Differences from Java: the surface is flat in each block and steps between blocks, it always shows the still texture, one sub-level has
 one colour of water, the texture of a low side is squeezed, and fluids of other mods are not drawn.
+
+### D-29: Rain stops at sub-levels, water inside a hull waits for other mods
+
+All rain of the game asks `motion_blocking_height` where to end, so one mixin covers what is drawn, the splashes and the sound. The
+columns around the camera are looked up once a tick while it rains.
+
+`camera_submersion` gives the view and the fog of water or lava when the camera is in that of a sub-level. Differences from Java: lava
+shows when the camera is in it, not just before, and powder snow on a sub-level is left out.
+
+Two things in the plan for this task are not in Sable 2.0.7:
+
+- It has no code for clouds.
+- It can keep water out of a hull, but only in regions that another mod marks through `WaterOcclusionContainer.addRegion`. Sable never
+  calls that itself. It belongs to M5-08.
