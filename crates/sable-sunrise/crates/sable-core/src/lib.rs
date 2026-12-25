@@ -21,3 +21,4 @@ pub mod session;
 pub mod snapshot;
 pub mod sublevel;
 pub mod vec3;
+pub mod walker;

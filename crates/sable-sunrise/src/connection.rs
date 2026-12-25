@@ -5,12 +5,14 @@
 use crate::chunks;
 use crate::entities::Entities;
 use crate::pick;
+use crate::player;
 use crate::render::blocks::BlockRenderer;
 use crate::render::target::TargetRenderer;
-use mod_api::{ClientHost, CrosshairTarget, WorldDrawContext};
+use mod_api::{ClientHost, CrosshairTarget, PlayerRef, WorldDrawContext};
 use sable_core::freeze::{Freeze, Step};
 use sable_core::plot::PlotCoord;
 use sable_core::sublevel::SubLevels;
+use sable_core::walker::{End, Walker};
 use sable_protocol::Clientbound;
 use sable_protocol::channel;
 use std::collections::HashSet;
@@ -30,6 +32,8 @@ pub struct Connection {
     targets: TargetRenderer,
     entities: Entities,
     freeze: Freeze,
+    /// The player's own movement among the sub-levels.
+    pub walker: Walker,
     logged: HashSet<String>,
     ticks: u32,
 }
@@ -63,6 +67,7 @@ impl Connection {
     pub fn forget_sub_levels(&mut self) {
         self.levels.clear();
         self.targets = TargetRenderer::default();
+        self.walker = Walker::default();
         chunks::drop_all(self.levels.take_released());
     }
 
@@ -143,13 +148,29 @@ impl Connection {
     }
 
     /// What to do with the player, who is about to tick.
-    pub fn player_tick(&mut self) -> Step {
-        self.freeze.tick(&self.levels)
+    pub fn player_tick(&mut self, host: &dyn ClientHost, player: PlayerRef) -> Step {
+        let step = self.freeze.tick(&self.levels);
+        if step == Step::Free {
+            let (levels, dimension) = (&self.levels, &self.dimension);
+            player::begin(&mut self.walker, levels, dimension, host, player);
+        } else {
+            self.walker = Walker::default();
+        }
+        step
     }
 
-    /// Moves every sub-level on by one client tick.
-    pub fn tick(&mut self, ms_per_tick: f64, host: &mut dyn ClientHost) {
+    /// What to do with the player, who has ticked.
+    pub fn player_ticked(&mut self, host: &dyn ClientHost, player: PlayerRef) -> Option<End> {
+        self.walker.end(player::state(host, player))
+    }
+
+    /// Moves every sub-level on by one client tick, before the game ticks.
+    pub fn move_sub_levels(&mut self, ms_per_tick: f64) {
         self.levels.tick(ms_per_tick);
+    }
+
+    /// Does the rest of a client tick, after the game has ticked.
+    pub fn tick(&mut self, host: &mut dyn ClientHost) {
         self.entities.update(&self.levels, &self.dimension, host);
         self.blocks.update(&self.levels, &self.dimension, host);
         self.targets.cracks.tick();

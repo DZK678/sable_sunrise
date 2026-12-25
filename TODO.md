@@ -103,7 +103,7 @@ Codec tasks follow `tests/golden/clientbound.rs`: a vector worked out from the J
 - [x] **M4-06 Swept box against a turned sub-level.** Needs M4-05. The player's box against block shapes, by separating axes, in substeps. *Accept:* tests for
   flat ground, a wall, a corner, a 30° and a 50° slope (walkable limit 40°), a step, a ceiling, a fast fall that must not pass through, a
   sub-level that turns into the player, and the seam between two blocks. Constants are in NOTICE.md. *Check:* Core.
-- [ ] **M4-07 Stand on it and be carried.** Needs M4-06, M3-02. Apply the collision to the local player, move and turn with the sub-level, and keep its velocity
+- [x] **M4-07 Stand on it and be carried.** Needs M4-06, M3-02. Apply the collision to the local player, move and turn with the sub-level, and keep its velocity
   after leaving it, with Sable's drag. *Accept:* a tested tick function: standing still on a moving and turning sub-level leaves
   the plot-space position unchanged for 200 ticks within 1e-3. *Check:* Core, Sunrise. *In game:* I-09.
 - [ ] **M4-08 Report position in plot space.** Needs M4-07. While the player stands on a sub-level, Move Player packets carry the plot-space position; they return

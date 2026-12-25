@@ -30,7 +30,8 @@ pub fn target(
         _ => LONGEST_REACH,
     };
     let end = add(eye, scale(look, LONGEST_REACH));
-    let outlines = Outlines { host, level };
+    let kind = BlockShapeKind::Outline;
+    let outlines = LevelShapes { host, level, kind };
     let pose = |sub_level: &SubLevel| sub_level.render_pose(partial_tick);
     let (plot, hit) = cast_sub_levels(eye, end, limit, levels, pose, &outlines)?;
     let point = pose(levels.get(plot)?).point_to_world(hit.point);
@@ -42,24 +43,24 @@ pub fn target(
     })
 }
 
-/// The outlines of the blocks in the game's level.
-pub struct Outlines<'a> {
+/// The shapes of the blocks in the game's level.
+pub struct LevelShapes<'a> {
     pub host: &'a dyn ClientHost,
     pub level: LevelRef,
+    pub kind: BlockShapeKind,
 }
 
-impl Shapes for Outlines<'_> {
+impl Shapes for LevelShapes<'_> {
     fn boxes(&self, block: [i32; 3]) -> Vec<Corners> {
         let mut boxes = Vec::new();
         if let Some(state) = self.level.block_state(self.host, block) {
-            let kind = BlockShapeKind::Outline;
             let mut visit = |[a, b, c, d, e, f]: [f64; 6]| {
                 boxes.push([[a, b, c], [d, e, f]]);
                 ControlFlow::Continue(())
             };
             // `None` is a block without a shape.
             let level = self.level;
-            let _ = level.visit_block_shape(self.host, state, block, kind, &mut visit);
+            let _ = level.visit_block_shape(self.host, state, block, self.kind, &mut visit);
         }
         boxes
     }
