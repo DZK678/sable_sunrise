@@ -120,7 +120,7 @@ Codec tasks follow `tests/golden/clientbound.rs`: a vector worked out from the J
 
 ## M5: UDP, parity and other mods
 
-- [ ] **M5-01 UDP snapshots.** Needs M3-02, M1-04. Authenticate to the real server address, answer pings, and merge with TCP by tick. Return to TCP when it goes quiet.
+- [x] **M5-01 UDP snapshots.** Needs M3-02, M1-04. Authenticate to the real server address, answer pings, and merge with TCP by tick. Return to TCP when it goes quiet.
   *Accept:* golden datagrams for all six types, and a tested connection state machine with time passed in. *Check:* Core, Sunrise.
   *In game:* I-11.
 - [BLOCKED] **M5-02 Seats and riding** (B-06). *Check:* Core, Sunrise.
@@ -149,4 +149,4 @@ look for. The maintainer records the date and result.
 | I-08 | Break, place and use blocks on a turning sub-level | Outline and result match the block aimed at | |
 | I-09 | Walk, jump, sneak and stand on a moving, turning sub-level, then jump off | No sliding, no being sent back, speed kept on leaving | |
 | I-10 | Punch a small sub-level | It moves away from the player | |
-| I-11 | Block UDP in the firewall, join, then unblock it and join | Smooth movement both times | |
+| I-11 | Block UDP in the firewall, join, then unblock it and join | Smooth movement both times; stderr says `receiving snapshots over UDP` only the second time | |

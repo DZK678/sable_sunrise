@@ -19,6 +19,7 @@ mod apply;
 pub mod channel;
 pub mod packet;
 pub mod reader;
+pub mod udp;
 
 pub use packet::{Clientbound, Serverbound};
 pub use reader::{DecodeError, Reader};

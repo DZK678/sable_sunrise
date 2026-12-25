@@ -47,7 +47,7 @@ All codecs are M2.
 | `sable:recently_split_sub_level` | `ClientboundRecentlySplitSubLevelPacket` | `UUID` new, `UUID` split from, `Pose3d` | M3 |
 | `sable:freeze_player` | `ClientboundFreezePlayerPacket` | `UUID` sub-level, `Vector3d` plot-space position | M3 |
 | `sable:change_sub_level_name` | `ClientboundChangeSubLevelNamePacket` | `UUID`, `bool` has name, `Utf` name if so | M3 |
-| `sable:udp_activation` | `ClientboundSableUDPActivationPacket` | `UUID` token. Ignored until M5 (DECISIONS.md D-10). | M5 |
+| `sable:udp_activation` | `ClientboundSableUDPActivationPacket` | `UUID` token, to send back over UDP (DECISIONS.md D-25). | M5 |
 | `sable:physics_property` | `ClientboundPhysicsPropertyPacket`; `physics/config/block_properties/PhysicsBlockPropertiesDefinition` | network NBT compound: `selector`, `priority` (default 1000), `properties`, optional `overrides`. Only physics code reads it. Not decoded (DECISIONS.md D-17). | none |
 | `sable:floating_material` | `ClientboundFloatingBlockMaterialPacket`; `physics/floating_block/FloatingBlockMaterial` | `Utf` identifier, then an NBT compound: `lift_strength` (required), `prevent_self_lift`, `scale_with_pressure`, `scale_friction_with_gravity`, `transition_speed`, `slow_`/`fast_vertical_friction`, `slow_`/`fast_horizontal_friction`. Not decoded (D-17). | none |
 | `sable:dimension_physics` | `ClientboundDimensionPhysicsPacket`; `physics/config/dimension_physics/` | `VarInt` count, then for each: `Utf` dimension, `i32` priority, optional `f32` drag, optional `Vector3f` gravity, optional `f64` pressure, optional curve (`VarInt` count of `f64` altitude, value, slope), optional `Vector3f` magnetic north, `bool` ignore chunks. An optional is a `bool`, then the value.. Not decoded (D-17). | none |
@@ -113,7 +113,7 @@ From `sable-companion` (MIT), `common/src/main/java/dev/ryanhcode/sable/companio
   The clock is clamped to `[latest − delay, latest + 1.5]`.
 - An info packet with an older tick is ignored. The first one, and the first after a stop, sets the clock and speed 1.
 
-## UDP (M5)
+## UDP
 
 `network/udp/`. The server listens on its TCP address and port. A datagram is one `u8` type, then the body, with no length.
 

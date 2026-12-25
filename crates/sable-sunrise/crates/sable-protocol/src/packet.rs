@@ -30,7 +30,7 @@ pub enum Clientbound {
     /// The clock for snapshots.
     SnapshotInfo(SnapshotInfo),
     /// An invitation to send this token back over UDP. Ignoring it keeps the connection on TCP
-    /// (DECISIONS.md, D-10). The token proves who the player is: never log it.
+    /// (DECISIONS.md, D-25). The token proves who the player is: never log it.
     UdpActivation(Uuid),
     /// Show the tool that moves sub-levels.
     EnterGizmo,

@@ -25,6 +25,8 @@ pub enum DecodeError {
     BadNumber,
     /// The plot is not in the grid.
     OutsidePlotGrid(i64),
+    /// The server does not send datagrams of this type.
+    BadType(u8),
 }
 
 impl fmt::Display for DecodeError {
@@ -37,6 +39,7 @@ impl fmt::Display for DecodeError {
             Self::BadUtf8 => f.write_str("a string is not UTF-8"),
             Self::BadNumber => f.write_str("a coordinate or rotation is not usable"),
             Self::OutsidePlotGrid(plot) => write!(f, "plot {plot:#x} is outside the grid"),
+            Self::BadType(kind) => write!(f, "a datagram of type {kind} is not expected"),
         }
     }
 }

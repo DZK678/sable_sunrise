@@ -71,7 +71,7 @@ NOTICE.md. `sable-companion` (MIT) is the reference for maths. The README disclo
 ### D-10: Always offer Sable's channels and never answer `udp_activation`
 
 All 17 channels are mandatory, so a server refuses a client that lacks one. The server stays on TCP until the client sends
-its UDP authentication, so ignoring the token is a complete fallback, not a degraded one. UDP is M5.
+its UDP authentication, so ignoring the token is a complete fallback, not a degraded one. Since M5-01 it is answered (D-25).
 
 ### D-11: Consume Sable payloads on the game thread, in packet order
 
@@ -227,3 +227,20 @@ A tick goes in this order, as in Java:
 - Sneaking does not stop at the edge of a sub-level (M4-11).
 - Who has to crouch below a sub-level is slowed down by `movement_input_update`, because the game looks only at blocks of the world for
   that. They can still sprint there.
+
+## Made during M5
+
+### D-25: UDP is read once a tick, and authentication is repeated
+
+The server sends snapshots over UDP after it got the token back, and everything else stays on TCP. A datagram has the same body as the TCP
+payload, and both go into the same buffers, which sort by tick. So it does not matter which way a snapshot comes.
+
+- The bridge gives the address of the real server to the handler of `sable:udp_activation`. The game itself is connected to the bridge.
+  The token goes only to that address.
+- Only the lookup of the address has a thread. The socket never blocks and is read in `client_tick_pre`, because sub-levels move only there.
+- Java sends the token once. Here it goes out every second, up to ten times, until the server is heard. A lost datagram then does not cost
+  the whole session its UDP.
+- After 30 quiet seconds the socket closes. The server has then gone back to TCP, because ten of its pings had no answer. If only the way
+  to the client is blocked, sub-levels stand still for those 25 seconds. That is the same in Java, and the client can't tell the server.
+- Datagrams are dropped while there are no sub-levels, so that late ones from the last dimension do not set the clock.
+- `SABLE_SUNRISE_NO_UDP=1` stays on TCP, like `attempt_udp_networking` in Sable's client settings.
