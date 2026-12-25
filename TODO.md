@@ -25,7 +25,7 @@ Take the first `[ ]` task whose dependencies are done. AGENTS.md has the workflo
 - [x] **M1-03 Receive payloads in order.** Needs M1-01. `Hooks::client_packet` picks out `sable:*` payloads and passes the bytes to one
   function. An unknown `sable:` channel is logged once. *Accept:* the lookup from a channel name to a `Channel` is in
   `sable-protocol`, tested with every entry and with an unknown name. *Check:* Core, Sunrise. *In game:* I-02 (settles D-11).
-- [ ] **M1-04 Stay on TCP.** Needs M1-03. `sable:udp_activation` is decoded and dropped, and nothing is sent back (D-10). *Accept:* golden
+- [x] **M1-04 Stay on TCP.** Needs M1-03. `sable:udp_activation` is decoded and dropped, and nothing is sent back (D-10). *Accept:* golden
   vector for the token; no code path sends UDP. *Check:* Core, Sunrise. *In game:* I-02.
 - [ ] **M1-05 One bad packet must not end the session.** PR to the bridge for B-07, then move the pin. *Accept:* the PR is merged and
   `scripts/pins.txt` names a commit that has it. *Check:* Sunrise.
