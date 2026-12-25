@@ -1,5 +1,6 @@
 //! Where sub-levels are, for the parts of the game that give no access to the connection.
 
+use sable_core::camera;
 use sable_core::picked::Picked;
 use sable_core::plot::PlotCoord;
 use sable_core::pose::Pose;
@@ -18,6 +19,9 @@ static ROOFS: Mutex<BTreeMap<Column, i32>> = Mutex::new(BTreeMap::new());
 
 // Where the crosshair was. The thread of the network reads it.
 static PICKED: Mutex<Picked> = Mutex::new(Picked::new());
+
+// The pose of the sub-level that the player sits on. The thread of the network reads it.
+static SEAT: Mutex<Option<Pose>> = Mutex::new(None);
 
 fn places() -> MutexGuard<'static, BTreeMap<PlotCoord, Pose>> {
     PLACES.lock().unwrap_or_else(PoisonError::into_inner)
@@ -60,4 +64,15 @@ pub(crate) fn pick(block: [i32; 3], point: Vec3) {
 /// Where the crosshair was on a block, from its lowest corner. `None` for a block of the world.
 pub fn point_on(block: [i32; 3]) -> Option<[f32; 3]> {
     picked().point_on(block)
+}
+
+/// The player sits on something in the plot of a sub-level with this pose, or not.
+pub(crate) fn set_seat(pose: Option<Pose>) {
+    *SEAT.lock().unwrap_or_else(PoisonError::into_inner) = pose;
+}
+
+/// The yaw and pitch that the server has to know from the player. `None` if it is their own.
+pub fn look_in_seat(look: [f32; 2]) -> Option<[f32; 2]> {
+    let seat = *SEAT.lock().unwrap_or_else(PoisonError::into_inner);
+    seat.map(|pose| camera::look_in_seat(look, &pose))
 }

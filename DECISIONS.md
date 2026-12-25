@@ -255,7 +255,7 @@ payload, and both go into the same buffers, which sort by tick. So it does not m
 - `camera_position` moves the eye onto the bend that a turning sub-level carries it along. The game would move it in a straight line. The
   crosshair starts at the same place.
 - `camera_distance` keeps the third-person camera from going through sub-levels.
-- Sable's own camera types, and the view that tilts with the sub-level, are only for players in a seat. They wait for M5-02.
+- Sable's own camera types, and the view that tilts with the sub-level, are only for players in a seat. They wait for M5-09.
 
 ### D-27: Sounds and particles start in the world, and stay there
 
@@ -357,3 +357,20 @@ both the same way, from the position alone (D-20), and an entity whose sub-level
 
 - Turning entities with their sub-level (M3-09) needs to know which entities live in the plot, because only their yaw is in plot space. The
   bridge lets an addon read these packets, so nothing blocks that part.
+
+### D-36: A seated player looks into the world here, and out of the plot on the server
+
+The server keeps what the player sits on in the plot, and takes their yaw and pitch as if they were in the plot too. Java turns the look into the
+plot when the player sits down, and turns the camera instead. Here the look stays in the world, so that the camera, the crosshair and the yaw
+that follows the sub-level (D-26) work as for a player who stands. The bridge's filter turns the look as Move Player Rot and Use Item leave.
+
+- What the player sits on is moved into the world in `player_tick_pre` too, because the game puts the player onto it right after that. The game
+  has already seated other passengers by then, so they are moved as far as their vehicle.
+- The game sends a rotation only when the player's own changes. So a sub-level that tilts under a player who keeps still leaves the server with
+  the old one until the mouse moves.
+- With Sable alone, only minecarts can be ridden in a plot. The seats of Create come with M5-08.
+
+### D-37: Attacks need no code
+
+Entities of a plot are in the world on the client (D-20), so the game's own crosshair finds them, and an attack only names the entity. The
+point in Interact At is measured along the axes of the world. On a tilted sub-level it can name the wrong part of an armor stand.

@@ -4,7 +4,7 @@
 //! in `mixin/entity/entity_sublevel_collision/` and in `mixin/camera/camera_zoom/`.
 
 use crate::pose::Pose;
-use crate::raycast::{Shapes, cast_sub_levels};
+use crate::raycast::{Shapes, cast_sub_levels, look_angles, look_direction};
 use crate::sublevel::{SubLevel, SubLevels, Uuid};
 use crate::vec3::{Vec3, add, distance, scale, sub};
 
@@ -44,6 +44,15 @@ fn yaw_between([ax, ay, az, aw]: [f64; 4], [bx, by, bz, bw]: [f64; 4]) -> f64 {
     let (y, w) = if w < 0.0 { (-y, -w) } else { (y, w) };
     // Yaw goes the other way round.
     -2.0 * y.atan2(w).to_degrees()
+}
+
+/// The yaw and pitch that the server has to know from a player who sits on something in a plot.
+///
+/// To the server they look out of the plot, and it turns that by the sub-level's pose. Java:
+/// `EntityMixin.java` in `mixin/camera/camera_rotation/`.
+pub fn look_in_seat(look: [f32; 2], pose: &Pose) -> [f32; 2] {
+    let way = pose.direction_to_local(look_direction(look));
+    look_angles(way, look[0])
 }
 
 /// How far to move the eye of a player who rides `ridden`, for a frame between two ticks.
@@ -91,7 +100,7 @@ pub fn room_behind(
 mod tests {
     use super::*;
     use crate::plot::{Bounds, PlotCoord};
-    use crate::raycast::{Corners, look_direction};
+    use crate::raycast::Corners;
     use crate::vec3::length;
 
     const SHIP: Uuid = Uuid(1);
@@ -207,5 +216,25 @@ mod tests {
         let wall = room([-1.0, 0.0, 0.0]);
         assert!((wall - 2.0).abs() < 0.01, "{wall}");
         assert_eq!(room([1.0, 0.0, 0.0]), 4.0);
+    }
+
+    #[test]
+    fn who_sits_looks_out_of_the_plot() {
+        let assert_near = |look: [f32; 2], expected: [f32; 2]| {
+            let near = |axis: usize| (look[axis] - expected[axis]).abs() < 1e-3;
+            assert!(near(0) && near(1), "{look:?} is not {expected:?}");
+        };
+        // A turn about y by 30 degrees takes 30 off the yaw.
+        let look = look_in_seat([50.0, 20.0], &turned(30.0, 0.0));
+        assert_near(look, [80.0, 20.0]);
+        // The server turns it back into the way that the player looks.
+        for look in [[10.0, 0.0], [-120.0, 45.0], [179.0, -80.0]] {
+            let pose = turned(70.0, 25.0);
+            let way = pose.direction_to_world(look_direction(look_in_seat(look, &pose)));
+            assert!(distance(way, look_direction(look)) < 1e-5);
+        }
+        // Straight down has no yaw, so it stays.
+        let look = look_in_seat([50.0, 90.0], &turned(0.0, 0.0));
+        assert_near(look, [50.0, 90.0]);
     }
 }

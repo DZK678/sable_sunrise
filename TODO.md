@@ -109,8 +109,8 @@ Codec tasks follow `tests/golden/clientbound.rs`: a vector worked out from the J
   to world space when it leaves. A mixin on `PositionSender::update` is preferred to cancelling and resending. *Accept:* the send
   decision is tested, including a sub-level removed under the player. *Check:* Core, Sunrise. *In game:* I-09.
 - [x] **M4-09 Entity sub-level flag.** Not needed: entities move the same way with and without it (D-35).
-- [ ] **M4-10 Punch and attack.** Send `sable:punch_sub_level` under the conditions in `ClientSubLevelPunchHelper`, and attack entities on sub-levels.
-  Done: the punch (D-31). Left: attacks. *Accept:* the vectors sent are tested for standing on the ground and on another
+- [x] **M4-10 Punch and attack.** Send `sable:punch_sub_level` under the conditions in `ClientSubLevelPunchHelper` (D-31). Attacks on
+  entities on sub-levels work without code of ours (D-37). *Accept:* the vectors sent are tested for standing on the ground and on another
   sub-level. *Check:* Core, Sunrise. *In game:* I-10.
 - [x] **M4-11 Sneaking.** Sneaking does not fall off a sub-level's edge. *Accept:* edge test in `sable-core`. *Check:* Core, Sunrise.
   *In game:* I-09.
@@ -122,7 +122,8 @@ Codec tasks follow `tests/golden/clientbound.rs`: a vector worked out from the J
 - [x] **M5-01 UDP snapshots.** Needs M3-02, M1-04. Authenticate to the real server address, answer pings, and merge with TCP by tick. Return to TCP when it goes quiet.
   *Accept:* golden datagrams for all six types, and a tested connection state machine with time passed in. *Check:* Core, Sunrise.
   *In game:* I-11.
-- [ ] **M5-02 Seats and riding.** *Check:* Core, Sunrise.
+- [x] **M5-02 Seats and riding.** The player and others stay on what they ride in a plot (D-36). *Accept:* the look that the server gets is tested.
+  *Check:* Core, Sunrise. *In game:* I-15.
 - [x] **M5-03 Camera.** Needs M4-07. Follow a turning sub-level as `mixin/camera/` does, with a setting to turn it off. *Accept:* the angle rule is tested.
   *Check:* Core, Sunrise.
 - [x] **M5-04 Block entities on sub-levels.** Chests, signs, banners. Signs have their text (D-34). Lids, patterns and skins wait for Sunrise
@@ -133,6 +134,8 @@ Codec tasks follow `tests/golden/clientbound.rs`: a vector worked out from the J
   hull" to other mods (D-29). *Check:* Sunrise.
 - [x] **M5-07 Gizmo and debug views.** Needs M2-06, M2-07 (D-30). *Check:* Core, Sunrise. *In game:* I-12.
 - [BLOCKED] **M5-08 Other mods' blocks** (B-05). Fallback appearance for unknown blocks, then stubs for Create and Aeronautics. *Check:* Sunrise.
+- [ ] **M5-09 The view from a seat.** Needs M5-02. The view tilts with the sub-level, and Sable's two camera types show it from outside, as in
+  `mixin/camera/`. *Accept:* the angles are tested in `sable-core`. *Check:* Core, Sunrise. *In game:* I-15.
 
 ## In-game checks
 
@@ -151,8 +154,9 @@ look for. The maintainer records the date and result.
 | I-07 | Watch animals and items on a moving sub-level | They stay on it | |
 | I-08 | Break, place and use blocks on a turning sub-level | Outline and result match the block aimed at | |
 | I-09 | Walk, jump, sneak and stand on a moving, turning sub-level, then jump off | No sliding, no being sent back, speed kept on leaving | |
-| I-10 | Punch a small sub-level | It moves away from the player | |
+| I-10 | Punch a small sub-level, then hit an animal on one | It moves away from the player; the animal is hurt | |
 | I-11 | Block UDP in the firewall, join, then unblock it and join | Smooth movement both times; `logs/latest.log` says `receiving snapshots over UDP` only the second time | |
 | I-12 | As an operator, run `/sable engage_gizmo` and drag an arrow; then press F3 + B | The sub-level follows the mouse along that arrow; boxes appear around sub-levels | |
 | I-13 | Stand near torches, a lit furnace and a campfire on a moving sub-level | Flames and smoke start at those blocks, as often as on the ground | |
 | I-14 | Put signs on a moving sub-level: standing, on a wall, hanging, and one with glowing text | The text is on the board on both sides, turns with it, and changes within a second when edited | |
+| I-15 | Ride a minecart on a moving, turning sub-level, use a bucket from it, then get off | The player stays in the cart, the bucket works on the block aimed at, and getting off ends beside the cart | |

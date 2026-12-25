@@ -31,6 +31,11 @@ impl Rider {
         })
     }
 
+    /// The plot that it is in.
+    pub fn plot(&self) -> PlotCoord {
+        self.plot
+    }
+
     /// The game has the entity here now. Returns whether it is still in a plot.
     ///
     /// The game eases an entity to a new position: with `n` ticks to go, it moves the entity by one
