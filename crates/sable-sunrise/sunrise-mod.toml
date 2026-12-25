@@ -25,3 +25,18 @@ bindings = [
     { name = "received", ty = "Vec<ingress::OwnedReceipt<Event>>", value = "$value" },
     { name = "session", ty = "&Session", value = "&*self" },
 ]
+
+# Tells the server where on a sub-level the player is.
+[[native.mixin]]
+id = "report_plot_position"
+target = "sunrise_client_lib::player_sync::PositionSender::update"
+kind = "HEAD"
+cancellable = true
+helper = "src/mixins/report_plot_position.rs"
+bindings = [
+    { name = "sender", ty = "&mut PositionSender", value = "&mut *self" },
+    { name = "position", ty = "[f64; 3]", value = "position" },
+    { name = "rotation", ty = "(f32, f32)", value = "rotation" },
+    { name = "on_ground", ty = "bool", value = "on_ground" },
+    { name = "collision", ty = "bool", value = "collision" },
+]

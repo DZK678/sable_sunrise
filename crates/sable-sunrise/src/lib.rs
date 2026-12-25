@@ -9,7 +9,7 @@ pub mod chunks;
 mod connection;
 mod entities;
 mod pick;
-mod player;
+pub mod player;
 mod render;
 
 use connection::Connection;
@@ -132,6 +132,7 @@ impl Hooks for Mod {
 
     // Java moves sub-levels before entities too. So the player stands on them where they are drawn.
     fn client_tick_pre(&self, host: &mut dyn ClientHost, _: &mut ClientTickPreEvent) {
+        player::report_with(None);
         if let Some(rate) = host.tick_rate()
             && let Some(connection) = self.session().state()
         {
@@ -155,18 +156,23 @@ impl Hooks for Mod {
         if host.local_player() != Some(event.player) {
             return;
         }
+        let player = event.player.entity();
+        let position = player.position(host);
+        let world = position.and_then(|position| self.session().state()?.out_of_plot(position));
+        if let Some(world) = world {
+            // It fails only for a player who is gone.
+            let _ = player.set_pos(host, world);
+        }
         let step = self
             .session()
             .state()
             .map(|it| it.player_tick(host, event.player));
-        let id = event.player.entity().id();
-        self.ticking.store(id, Ordering::Relaxed);
+        self.ticking.store(player.id(), Ordering::Relaxed);
         let place = match step {
             None | Some(Step::Free) => return,
             Some(Step::Hold) => None,
             Some(Step::Place(place)) => Some(place),
         };
-        let player = event.player.entity();
         // These fail only for a player who is gone.
         let _ = player.set_delta_movement(host, [0.0; 3]);
         if let Some(place) = place {
@@ -234,6 +240,8 @@ impl Hooks for Mod {
             }
         }
         self.ticking.store(NOBODY, Ordering::Relaxed);
+        let feet = player.position(host);
+        player::report_with(feet.and_then(|feet| self.session().state()?.reported_with(feet)));
     }
 
     fn movement_input_update(&self, _: &dyn ClientHost, event: &mut MovementInputUpdateEvent<'_>) {

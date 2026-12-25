@@ -106,7 +106,7 @@ Codec tasks follow `tests/golden/clientbound.rs`: a vector worked out from the J
 - [x] **M4-07 Stand on it and be carried.** Needs M4-06, M3-02. Apply the collision to the local player, move and turn with the sub-level, and keep its velocity
   after leaving it, with Sable's drag. *Accept:* a tested tick function: standing still on a moving and turning sub-level leaves
   the plot-space position unchanged for 200 ticks within 1e-3. *Check:* Core, Sunrise. *In game:* I-09.
-- [ ] **M4-08 Report position in plot space.** Needs M4-07. While the player stands on a sub-level, Move Player packets carry the plot-space position; they return
+- [x] **M4-08 Report position in plot space.** Needs M4-07. While the player stands on a sub-level, Move Player packets carry the plot-space position; they return
   to world space when it leaves. A mixin on `PositionSender::update` is preferred to cancelling and resending. *Accept:* the send
   decision is tested, including a sub-level removed under the player. *Check:* Core, Sunrise. *In game:* I-09.
 - [BLOCKED] **M4-09 Entity sub-level flag** (B-01). Use the trailing `bool` as `ClientPacketListenerMixin` does. *Accept:* tests for flag and position in every
