@@ -70,6 +70,7 @@ All checked at the pinned commits. `SCG` is `crates/sunrise-client-gameplay/src/
 | Draw at any pose | `Hooks::submit_custom_geometry`, `WorldDrawContext::draw_model_instances` | `MV/host/draw.rs`, `MV/client/model_instance.rs` |
 | Model of a block state | `RenderAssets::block_state_model` | `MV/client/phase.rs` |
 | Replace the crosshair target | `Hooks::client_pick` | `MV/hooks/client_pick.rs` |
+| Change the player's move and velocity | `Hooks::entity_move`, `living_travel_moved`, `player_tick_post` (D-23) | `MV/hooks/entity_move.rs`, `living_travel_moved.rs` |
 | Hide or rewrite an outgoing packet | `Hooks::client_packet_send` with `Flow::Cancel`, then `send_packet` | `MV/hooks/client_packet.rs` |
 
 Where the API stops, a mixin can help, but only on a function that the Sunrise build made replaceable. Most methods of
@@ -81,11 +82,11 @@ Where the API stops, a mixin can help, but only on a function that the Sunrise b
 | Keep plot chunks outside the view distance (D-18) | `sunrise_client_lib::net::Session::poll` | yes, in use |
 | Report the player's position in plot space | `sunrise_client_lib::player_sync::PositionSender::update` | yes, not read yet |
 | Accept a crosshair hit in plot space; it is refused past block reach | `accept_client_pick`, `SCG/native_hooks/client_pick_client.rs:132` | no, and not needed (D-21) |
-| Add sub-levels to the player's moving colliders | `client_placed_moving_colliders`, `SCG/modding/native_colliders_client.rs:96` | **no**, needs another way (M4-05) |
+| Add sub-levels to the player's moving colliders | `client_placed_moving_colliders`, `SCG/modding/native_colliders_client.rs:96` | no, and not needed (D-23) |
 
 Sunrise already has swept, turned colliders that carry players (`crates/sunrise-core/src/geometry/oriented.rs`, and
-`docs/modding/src/how-to/entities/collision-exclusions.md`). They follow Create's rules, not Sable's. M4-05 decides between
-them and our own.
+`docs/modding/src/how-to/entities/collision-exclusions.md`). They follow Create's rules, not Sable's, so this mod
+has its own collision (D-23).
 
 ## Where Sable's client goes
 

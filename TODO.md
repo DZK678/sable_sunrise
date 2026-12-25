@@ -97,7 +97,7 @@ Codec tasks follow `tests/golden/clientbound.rs`: a vector worked out from the J
   and the overlap of a placed block itself. *Accept:* the correction is tested in `sable-protocol`. *Check:* Core, Sunrise. *In game:* I-08.
 - [x] **M4-04 Outline and breaking overlay.** Needs M4-02. Both are drawn at the render pose (D-22). *Accept:* the lines, faces and cracks
   are tested in `sable-core`. *Check:* Core, Sunrise. *In game:* I-08.
-- [ ] **M4-05 Choose the collision route.** Needs M2-01. Compare Sable's `SubLevelEntityCollision` with Sunrise's moving colliders
+- [x] **M4-05 Choose the collision route.** Needs M2-01. Compare Sable's `SubLevelEntityCollision` with Sunrise's moving colliders
   (`client_placed_moving_colliders`): slopes, stepping, carrying, blocks that are not full cubes, and size. *Accept:* an entry in DECISIONS.md
   with source paths. Only the choice that keeps M4-06's tests possible in `sable-core` is acceptable. *Check:* Core.
 - [ ] **M4-06 Swept box against a turned sub-level.** Needs M4-05. The player's box against block shapes, by separating axes, in substeps. *Accept:* tests for
