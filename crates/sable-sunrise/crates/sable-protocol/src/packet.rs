@@ -35,6 +35,66 @@ pub enum Clientbound {
     EnterGizmo,
 }
 
+/// A payload to the server.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Serverbound {
+    /// `tcp/ServerboundPunchSubLevelPacket.java`: the player hit a sub-level, which pushes it.
+    Punch {
+        /// The block that was hit, in plot space.
+        block: [i32; 3],
+        /// The point that was hit, from the sub-level's position, in the world's axes.
+        offset: [f64; 3],
+        /// Where the player looks: in the plot space of the sub-level it stands on, or else in the
+        /// world.
+        direction: [f64; 3],
+    },
+    /// `tcp/ServerboundGizmoMoveSubLevelPacket.java`: put a sub-level at a world position. The
+    /// server refuses a player without permission level 1.
+    GizmoMove {
+        /// The sub-level to move.
+        id: Uuid,
+        /// Its new position.
+        position: [f64; 3],
+    },
+}
+
+impl Serverbound {
+    /// The channel to send this on.
+    pub fn channel(&self) -> Channel {
+        match self {
+            Self::Punch { .. } => channel::PUNCH,
+            Self::GizmoMove { .. } => channel::GIZMO_MOVE,
+        }
+    }
+
+    /// The payload's bytes.
+    pub fn encode(&self) -> Vec<u8> {
+        match self {
+            Self::Punch {
+                block,
+                offset,
+                direction,
+            } => {
+                let mut bytes = block_pos(*block).to_be_bytes().to_vec();
+                let vectors = offset.iter().chain(direction);
+                bytes.extend(vectors.flat_map(|v| v.to_be_bytes()));
+                bytes
+            }
+            Self::GizmoMove { id, position } => {
+                let mut bytes = id.0.to_be_bytes().to_vec();
+                bytes.extend(position.iter().flat_map(|v| v.to_be_bytes()));
+                bytes
+            }
+        }
+    }
+}
+
+/// Vanilla's `BlockPos.asLong`: 26 bits of x, 26 of z, then 12 of y, from the top.
+fn block_pos([x, y, z]: [i32; 3]) -> i64 {
+    let low_bits = |value: i32, bits: u32| i64::from(value) & ((1 << bits) - 1);
+    (low_bits(x, 26) << 38) | (low_bits(z, 26) << 12) | low_bits(y, 12)
+}
+
 /// `tcp/ClientboundStartTrackingSubLevelPacket.java`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct StartTracking {

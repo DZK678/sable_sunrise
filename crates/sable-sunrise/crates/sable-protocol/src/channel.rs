@@ -64,6 +64,10 @@ pub const FREEZE_PLAYER: Channel = clientbound("sable:freeze_player");
 pub const RECENTLY_SPLIT: Channel = clientbound("sable:recently_split_sub_level");
 /// `ClientboundEnterGizmoPacket`.
 pub const ENTER_GIZMO: Channel = clientbound("sable:enter_gizmo_mode");
+/// `ServerboundPunchSubLevelPacket`.
+pub const PUNCH: Channel = serverbound("sable:punch_sub_level");
+/// `ServerboundGizmoMoveSubLevelPacket`.
+pub const GIZMO_MOVE: Channel = serverbound("sable:gizmo_move_sub_level");
 
 /// Every channel a client must offer during negotiation.
 pub const ALL: [Channel; 17] = [
@@ -82,8 +86,8 @@ pub const ALL: [Channel; 17] = [
     RECENTLY_SPLIT,
     UDP_ACTIVATION,
     ENTER_GIZMO,
-    serverbound("sable:punch_sub_level"),
-    serverbound("sable:gizmo_move_sub_level"),
+    PUNCH,
+    GIZMO_MOVE,
 ];
 
 /// The channel with this identifier, or `None` when Sable 2.0.7 has no such channel.
