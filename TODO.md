@@ -128,8 +128,8 @@ Codec tasks follow `tests/golden/clientbound.rs`: a vector worked out from the J
 - [x] **M5-03 Camera.** Needs M4-07. Follow a turning sub-level as `mixin/camera/` does, with a setting to turn it off. *Accept:* the angle rule is tested.
   *Check:* Core, Sunrise.
 - [BLOCKED] **M5-04 Block entities on sub-levels** (B-06). Chests, signs, banners. *Check:* Sunrise.
-- [ ] **M5-05 Fluids, particles and sounds.** Needs M3-05. One PR each. Done: sounds, particles, fluids. Left: ambient particles such as
-  torch flames (D-27). *Check:* Sunrise.
+- [x] **M5-05 Fluids, particles and sounds.** Needs M3-05. One PR each. Sounds, particles (D-27), fluids, and the flames and smoke of
+  torches, furnaces and campfires (D-32). *Check:* Core, Sunrise. *In game:* I-13.
 - [x] **M5-06 Rain, clouds and water.** Needs M3-05. No rain through a deck. Sable does nothing about clouds, and leaves "no water inside a
   hull" to other mods (D-29). *Check:* Sunrise.
 - [x] **M5-07 Gizmo and debug views.** Needs M2-06, M2-07 (D-30). *Check:* Core, Sunrise. *In game:* I-12.
@@ -154,3 +154,4 @@ look for. The maintainer records the date and result.
 | I-10 | Punch a small sub-level | It moves away from the player | |
 | I-11 | Block UDP in the firewall, join, then unblock it and join | Smooth movement both times; stderr says `receiving snapshots over UDP` only the second time | |
 | I-12 | As an operator, run `/sable engage_gizmo` and drag an arrow; then press F3 + B | The sub-level follows the mouse along that arrow; boxes appear around sub-levels | |
+| I-13 | Stand near torches, a lit furnace and a campfire on a moving sub-level | Flames and smoke start at those blocks, as often as on the ground | |

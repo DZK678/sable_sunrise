@@ -17,6 +17,7 @@ use mod_api::{
     BlockShapeKind, BlockState, CameraEntity, ClientHost, CrosshairTarget, FogType, PlayerRef,
     WorldDrawContext, WorldRenderView,
 };
+use sable_core::ambience::Puff;
 use sable_core::camera::{self, Turning};
 use sable_core::fluids::{self, Liquid};
 use sable_core::freeze::{Freeze, Step};
@@ -363,6 +364,13 @@ impl Connection {
     pub fn move_sub_levels(&mut self, ms_per_tick: f64) {
         self.levels.tick(ms_per_tick);
         places::update(&self.levels);
+    }
+
+    /// The flames and the smoke that blocks near the camera give off in this tick.
+    pub fn puffs(&mut self, host: &dyn ClientHost) -> Vec<Puff> {
+        let camera = host.camera();
+        let puffs = camera.map(|it| self.blocks.puffs(&self.levels, it.position));
+        puffs.unwrap_or_default()
     }
 
     /// Does the rest of a client tick, after the game has ticked.
