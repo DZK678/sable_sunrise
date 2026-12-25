@@ -14,3 +14,14 @@ sunrise_neoforge_bridge = "^0.1"
 game = "26.3"
 sunrise = "814d486a73389a36d02a4e5b1e04e43edd13a439"
 mixins = "e59da9094f0c2fdda6c627fe9eff22dec6a906f0"
+
+# Puts the message that keeps a plot chunk in front of the chunk.
+[[native.mixin]]
+id = "announce_plot_chunks"
+target = "sunrise_client_lib::net::Session::poll"
+kind = "RETURN"
+helper = "src/mixins/announce_plot_chunks.rs"
+bindings = [
+    { name = "received", ty = "Vec<ingress::OwnedReceipt<Event>>", value = "$value" },
+    { name = "session", ty = "&Session", value = "&*self" },
+]

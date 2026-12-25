@@ -121,3 +121,21 @@ are out of scope (AGENTS.md, rule 5). Their readers in the Java are `sublevel/sy
 `sublevel/ServerSubLevel.java`, `physics/floating_block/` and `api/block/`. So `Clientbound::decode` returns `None` for
 them, and this mod needs no NBT reader. The channels are still offered, because the server refuses a client without them.
 If a companion mod's client side needs one in M5, PROTOCOL.md has the layouts.
+
+## Made during M3
+
+### D-18: Plot chunks are kept with the message Sunrise's own servers send
+
+Sunrise refuses a chunk outside the view distance, and hides the others when the view moves. The exception is its list of far
+columns, which a server changes with a `far` message on `sunrise:levels`. The client takes that message from any server. So a
+`RETURN` mixin on `net::Session::poll` writes one in front of each received plot chunk, or in front of the bundle that holds
+it, and another when a sub-level has gone. From there on it is all Sunrise's own code.
+
+The plan was to patch `remote_chunk_in_range`. Neither it, nor `remote_chunk`, nor the packet hook's own function can take a mixin
+(ARCHITECTURE.md says how to look that up), and it would only have let a chunk in until the view next moved.
+
+- Sunrise closes the connection when more than 4,489 columns are to be kept. `sable_core::chunks` never asks for more.
+- Messages are written when packets are received, which can be frames before they are handled. So a chunk on its way is
+  not dropped, and the bookkeeping belongs to the connection, not to the login.
+- Sunrise draws far columns where they are. A section is meshed there only when all eight columns around it are here, once
+  for each change, and it is 20 million blocks away from the camera. M3-07 measures what that costs.

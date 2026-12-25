@@ -65,9 +65,8 @@ Codec tasks follow `tests/golden/clientbound.rs`: a vector worked out from the J
   an unknown plot. *Check:* Core.
 - [x] **M3-02 Drive it.** Needs M1-03, M2-05, M2-09, M3-01. Payloads change the store; `client_tick_post` advances it. *Accept:* the tick is one
   `sable-core` function, tested from encoded payloads to poses. *Check:* Core, Sunrise. *In game:* I-03.
-- [ ] **M3-03 Keep plot chunks.** Needs M3-01. A `RETURN` mixin on `remote_chunk_in_range` accepts a chunk in the plot of a tracked sub-level. Chunks go
-  when the sub-level does, including when the view moves and on a dimension change. Check that light arrives and that Sunrise does not
-  mesh them in place at a cost. *Accept:* the predicate is in `sable-core` and tested at plot edges. *Check:* Core, Sunrise.
+- [x] **M3-03 Keep plot chunks.** Needs M3-01. A mixin accepts chunks in the plot grid (D-18). They stay
+  when the view moves, and go when the sub-level does or the dimension changes. *Accept:* the predicate is in `sable-core` and tested at plot edges. *Check:* Core, Sunrise.
   *In game:* I-03.
 - [ ] **M3-04 Draw blocks.** Needs M3-02, M3-03. `submit_custom_geometry` draws each block in the bounds with `draw_model_instances` at the render pose.
   Hide faces between full blocks. Rebuild a section's list only when its blocks change. Subtract the origin in `f64`. *Accept:* the
@@ -77,7 +76,7 @@ Codec tasks follow `tests/golden/clientbound.rs`: a vector worked out from the J
 - [ ] **M3-06 Freeze the player until ready.** Needs M3-02. `sable:freeze_player` holds the player until the sub-level is finalized, then puts it at the
   transformed position. It lets go if the sub-level stops being tracked. *Accept:* a tested state machine in `sable-core`. *Check:*
   Core, Sunrise. *In game:* I-05.
-- [ ] **M3-07 Measure drawing.** Needs M3-05. Frame time with ships of about 100, 1,000 and 10,000 blocks, and a list of visible differences from Java.
+- [ ] **M3-07 Measure drawing.** Needs M3-05. Also what it costs that Sunrise meshes plot chunks in place (D-18). Frame time with ships of about 100, 1,000 and 10,000 blocks, and a list of visible differences from Java.
   *Accept:* results in DECISIONS.md. If the API falls short, `proposals/moving-sections.md` exists and the affected tasks
   are `[BLOCKED]` by B-08. *Check:* Sunrise. *In game:* I-06.
 - [ ] **M3-08 Position entities on sub-levels.** Needs M3-02. An entity whose position is in a plot is drawn at its world position and turned as Sable does.
@@ -89,8 +88,8 @@ Codec tasks follow `tests/golden/clientbound.rs`: a vector worked out from the J
 - [ ] **M4-01 Raycast.** Needs M3-01. `sable-core::raycast`: a ray against the world hit and each sub-level in its own space, nearest in world distance
   wins. Blocks come through a trait. *Accept:* tests for a miss, a turned sub-level, a start inside a block, overlapping sub-levels,
   a ray along a block edge, and a zero-length ray. *Check:* Core.
-- [ ] **M4-02 Crosshair.** Needs M4-01, M3-04. `client_pick` returns the plot-space block. A `RETURN` mixin on `accept_client_pick` measures that target from the eye
-  in plot space (B-09), and a normal target as before. *Accept:* a hit on a sub-level within reach is never refused for its distance
+- [ ] **M4-02 Crosshair.** Needs M4-01, M3-04. `client_pick` returns the plot-space block. Its target is then measured from the eye in plot space (B-09), and a normal
+  target as before. `accept_client_pick` cannot take a mixin (ARCHITECTURE.md), so find another way first. *Accept:* a hit on a sub-level within reach is never refused for its distance
   from the origin, and one past reach still is, both tested. *Check:* Core, Sunrise. *In game:* I-08.
 - [ ] **M4-03 Break, place and use blocks.** Needs M4-02. Outgoing packets keep the plot-space position and hit point. The placed face and the player's look
   are turned into plot space. Placement is refused where it would overlap the player. *Accept:* the direction and overlap rules are
@@ -106,7 +105,7 @@ Codec tasks follow `tests/golden/clientbound.rs`: a vector worked out from the J
   after leaving it, with Sable's drag. *Accept:* a tested tick function: standing still on a moving and turning sub-level leaves
   the plot-space position unchanged for 200 ticks within 1e-3. *Check:* Core, Sunrise. *In game:* I-09.
 - [ ] **M4-08 Report position in plot space.** Needs M4-07. While the player stands on a sub-level, Move Player packets carry the plot-space position; they return
-  to world space when it leaves. A mixin in `remote_send_state` is preferred to cancelling and resending. *Accept:* the send
+  to world space when it leaves. A mixin on `PositionSender::update` is preferred to cancelling and resending. *Accept:* the send
   decision is tested, including a sub-level removed under the player. *Check:* Core, Sunrise. *In game:* I-09.
 - [BLOCKED] **M4-09 Entity sub-level flag** (B-01). Use the trailing `bool` as `ClientPacketListenerMixin` does. *Accept:* tests for flag and position in every
   combination. *Check:* Core, Sunrise. *In game:* I-07.

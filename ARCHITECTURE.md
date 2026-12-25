@@ -10,6 +10,7 @@ crates/sable-sunrise/            the mod; `cargo sunrise-mod` packs this folder
 ├── src/                         the only code that touches Sunrise or the bridge
 │   ├── bridge.rs                channel registration
 │   ├── connection.rs            state for one connection: payloads in, one tick at a time
+│   ├── chunks.rs                which chunks to keep outside the view distance
 │   └── mixins/                  one helper for each mixin row (from M3)
 └── crates/
     ├── sable-core/              maths and state: plots, poses, interpolation, raycast, collision
@@ -69,14 +70,16 @@ All checked at the pinned commits. `SCG` is `crates/sunrise-client-gameplay/src/
 | Replace the crosshair target | `Hooks::client_pick` | `MV/hooks/client_pick.rs` |
 | Hide or rewrite an outgoing packet | `Hooks::client_packet_send` with `Flow::Cancel`, then `send_packet` | `MV/hooks/client_packet.rs` |
 
-Where the API stops, these are the mixin targets. Each is a method of `ClientGame`:
+Where the API stops, a mixin can help, but only on a function that the Sunrise build made replaceable. Most methods of
+`ClientGame` are not. Look a target up before planning on it: `functions.json` in `build-data.tar.xz` of Sunrise's
+`sdk-<commit>` release lists the good ones under `functions`, and the others with the reason under `refused`.
 
-| Need | Target | Source |
+| Need | Target | Takes a mixin |
 |---|---|---|
-| Keep plot chunks outside the view distance | `remote_chunk_in_range` | `SCG/network/remote/kept_columns_client.rs:87` |
-| Accept a crosshair hit in plot space; it is refused past block reach | `accept_client_pick` | `SCG/native_hooks/client_pick_client.rs:132` |
-| Report the player's position in plot space | `remote_send_state` | `SCG/network/remote/sync_client.rs` |
-| Add sub-levels to the player's moving colliders | `client_placed_moving_colliders` | `SCG/modding/native_colliders_client.rs:96` |
+| Keep plot chunks outside the view distance (D-18) | `sunrise_client_lib::net::Session::poll` | yes, in use |
+| Report the player's position in plot space | `sunrise_client_lib::player_sync::PositionSender::update` | yes, not read yet |
+| Accept a crosshair hit in plot space; it is refused past block reach | `accept_client_pick`, `SCG/native_hooks/client_pick_client.rs:132` | **no**, needs another way (M4-02) |
+| Add sub-levels to the player's moving colliders | `client_placed_moving_colliders`, `SCG/modding/native_colliders_client.rs:96` | **no**, needs another way (M4-05) |
 
 Sunrise already has swept, turned colliders that carry players (`crates/sunrise-core/src/geometry/oriented.rs`, and
 `docs/modding/src/how-to/entities/collision-exclusions.md`). They follow Create's rules, not Sable's. M4-05 decides between

@@ -2,6 +2,7 @@
 //!
 //! It is used on the game thread, in packet order (DECISIONS.md, D-11).
 
+use crate::chunks;
 use sable_core::sublevel::SubLevels;
 use sable_protocol::Clientbound;
 use sable_protocol::channel;
@@ -41,11 +42,18 @@ impl Connection {
             Ok(None) => {}
             Err(error) => self.log_once(format!("dropped a payload on {id}: {error}")),
         }
+        chunks::drop_all(self.levels.take_released());
     }
 
-    /// The client made a new dimension. The sub-levels of the last one are gone.
-    pub fn enter_dimension(&mut self) {
-        self.levels = SubLevels::default();
+    /// Forgets every sub-level, because the dimension or the connection ends.
+    pub fn forget_sub_levels(&mut self) {
+        self.levels.clear();
+        chunks::drop_all(self.levels.take_released());
+    }
+
+    /// The game has a chunk now.
+    pub fn chunk_arrived(&mut self, [x, z]: [i32; 2]) {
+        chunks::arrived((x, z), self.levels.own_chunk(x, z));
     }
 
     /// Moves every sub-level on by one client tick.
