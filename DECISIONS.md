@@ -400,3 +400,8 @@ Differences from Java:
 - The view from a bed on a sub-level does not tilt.
 - With the game's minecart improvements experiment on, the view does not tilt while the cart moves along its rails. Sunrise does not run
   `compute_camera_angles` then (`frame_camera` in `crates/sunrise-client-gameplay/src/game/interface/perspective.rs`).
+
+### D-39: M5-08 is for Create 6.0.10 and Create Aeronautics 1.3.3
+
+The maintainer chose the latest versions for NeoForge 1.21.1. On 2026-12-26 Modrinth has these releases as the latest. The number of states of
+a block can change between versions, so the counts for the bridge (B-05) belong to exactly these.

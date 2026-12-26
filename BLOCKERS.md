@@ -5,7 +5,7 @@ Bridge paths are in `sunrise-neoforge-bridge` at `cbdf3d0`; Sunrise paths are at
 
 | ID | Where | Gap | Blocks | Upstream |
 |---|---|---|---|---|
-| [B-05](#b-05) | Bridge | Modded block states can have the wrong name | M5-08 | not sent |
+| [B-05](#b-05) | Bridge | Modded block states can have the wrong name | M5-08 | [PR 24](https://github.com/horizon-rust-mod-rewrites/sunrise-neoforge-bridge/pull/24) |
 | [B-08](#b-08) | Sunrise | No terrain meshing at a moving pose | nothing yet | none; see M3-07 |
 | [B-09](#b-09) | Sunrise | A mod's crosshair target is refused past reach | nothing; solved by D-21 | none |
 | [B-10](#b-10) | Sunrise | A mod cannot move an item frame or painting, or turn an entity as it is drawn | M3-09 | proposal written, not sent |
@@ -16,6 +16,9 @@ Bridge paths are in `sunrise-neoforge-bridge` at `cbdf3d0`; Sunrise paths are at
 **Blocks of other mods cannot be mapped reliably.** `rebuild_block_states_from_registry` in `src/remap.rs` names their states from the
 server's list of blocks. The list does not say how many states a block has, so it counts one for each. After the first block with several
 states, every name is wrong. A fallback mapper sees only the number.
+
+[PR 24](https://github.com/horizon-rust-mod-rewrites/sunrise-neoforge-bridge/pull/24) lets an addon give the number of states of a block. After it is merged and the pin has moved, M5-08 has to count every block of the
+mods in D-39. Blocks of a mod that nobody counts still make the names after them wrong, and a mapper is not told which state of a block it is.
 
 ## B-08
 
