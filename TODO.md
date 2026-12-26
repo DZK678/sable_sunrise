@@ -133,7 +133,7 @@ Codec tasks follow `tests/golden/clientbound.rs`: a vector worked out from the J
 - [x] **M5-06 Rain, clouds and water.** Needs M3-05. No rain through a deck. Sable does nothing about clouds, and leaves "no water inside a
   hull" to other mods (D-29). *Check:* Sunrise.
 - [x] **M5-07 Gizmo and debug views.** Needs M2-06, M2-07 (D-30). *Check:* Core, Sunrise. *In game:* I-12.
-- [BLOCKED] **M5-08 Other mods' blocks** (B-05). Fallback appearance for unknown blocks, then stubs for Create and Aeronautics. *Check:* Sunrise.
+- [BLOCKED] **M5-08 Other mods' blocks** (B-05). Fallback appearance for unknown blocks, then stubs for Create and Aeronautics (versions in D-39). *Check:* Sunrise.
 - [x] **M5-09 The view from a seat.** Needs M5-02. The view tilts with the sub-level, and Sable's two camera types show it from outside, as in
   `mixin/camera/` (D-38). *Accept:* the angles are tested in `sable-core`. *Check:* Core, Sunrise. *In game:* I-16.
 
